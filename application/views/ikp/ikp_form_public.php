@@ -463,7 +463,7 @@ $hide_form = empty($id_ikp)
             <span class="ikp-bn-body">
                 <span class="ikp-bn-head"><span class="ikp-bn-ico"><i class="fas fa-heartbeat"></i></span>Insiden Keselamatan Pasien</span>
                 <p class="ikp-bn-desc">Laporkan kejadian yang membahayakan atau berpotensi mencederai pasien, termasuk kejadian yang hampir terjadi.</p>
-                <span class="ikp-bn-ex" style="display:block;">Pasien jatuh • Kesalahan obat • Kesalahan identifikasi</span>
+                <!-- <span class="ikp-bn-ex" style="display:block;">Pasien jatuh • Kesalahan obat • Kesalahan identifikasi</span> -->
             </span>
         </button>
 
@@ -472,7 +472,7 @@ $hide_form = empty($id_ikp)
             <span class="ikp-bn-body">
                 <span class="ikp-bn-head"><span class="ikp-bn-ico"><i class="fas fa-exclamation-triangle"></i></span>Insiden K3RS</span>
                 <p class="ikp-bn-desc">Laporkan kecelakaan kerja, paparan berbahaya, kejadian hampir celaka, dan kondisi kerja yang tidak aman.</p>
-                <span class="ikp-bn-ex" style="display:block;">Tertusuk jarum • Terpeleset • Paparan bahan kimia</span>
+                <!-- <span class="ikp-bn-ex" style="display:block;">Tertusuk jarum • Terpeleset • Paparan bahan kimia</span> -->
             </span>
         </button>
 
