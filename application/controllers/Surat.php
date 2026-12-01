@@ -71,7 +71,27 @@ class Surat extends CI_Controller
         if ($role === 'sekretaris') redirect('surat_sekretaris');
         if ($role === 'direktur') redirect('surat_direktur');
         $list_role = in_array($role, array('admin', 'hrd'), TRUE) ? $role : 'user';
-        $data = array('title' => $role === 'admin' ? 'Kelola Semua Surat' : ($role === 'hrd' ? 'Monitoring Surat untuk Direktur' : 'Surat Saya'), 'surat' => $this->Surat_model->list_data($list_role, $this->session->userdata('id'), $this->filters()), 'filters' => $this->filters(), 'pending' => $this->Surat_model->pending_count($list_role, $this->session->userdata('id')), 'is_admin' => $role === 'admin', 'is_hrd' => $role === 'hrd', 'action' => $role === 'admin' ? 'admin' : '');
+        $filters = $this->filters();
+        $per_page = 20;
+        $config = array(
+            'base_url' => site_url('surat'),
+            'first_url' => site_url('surat'),
+            'per_page' => $per_page,
+            'page_query_string' => TRUE,
+            'use_page_numbers' => TRUE,
+            'total_rows' => $this->Surat_model->count_data($list_role, $this->session->userdata('id'), $filters)
+        );
+        $query = array_filter($filters, function ($value) { return $value !== '' && $value !== NULL; });
+        if ($query) {
+            $config['base_url'] .= '?' . http_build_query($query);
+            $config['first_url'] = $config['base_url'];
+        }
+        $max_page = max(1, (int) ceil($config['total_rows'] / $per_page));
+        $page = min($max_page, max(1, (int) $this->input->get('start')));
+        $offset = ($page - 1) * $per_page;
+        $this->load->library('pagination');
+        $this->pagination->initialize($config);
+        $data = array('title' => $role === 'admin' ? 'Kelola Semua Surat' : ($role === 'hrd' ? 'Monitoring Surat untuk Direktur' : 'Surat Saya'), 'surat' => $this->Surat_model->list_data($list_role, $this->session->userdata('id'), $filters, $per_page, $offset), 'filters' => $filters, 'pagination' => $this->pagination->create_links(), 'pending' => $this->Surat_model->pending_count($list_role, $this->session->userdata('id')), 'is_admin' => $role === 'admin', 'is_hrd' => $role === 'hrd', 'action' => $role === 'admin' ? 'admin' : '');
         $this->load->view('template/header', $data); $this->load->view('surat/list_user', $data); $this->load->view('template/footer');
     }
 

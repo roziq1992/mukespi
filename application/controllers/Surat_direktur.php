@@ -16,7 +16,26 @@ class Surat_direktur extends CI_Controller
     public function index()
     {
         $filters = array('q' => trim($this->input->get('q', TRUE)), 'status' => $this->input->get('status', TRUE), 'jenis' => $this->input->get('jenis', TRUE), 'mulai' => $this->input->get('mulai', TRUE), 'sampai' => $this->input->get('sampai', TRUE));
-        $data = array('title' => 'Antrian Direktur', 'surat' => $this->Surat_model->list_data('direktur', $this->session->userdata('id'), $filters), 'filters' => $filters, 'pending' => $this->Surat_model->pending_count('direktur', $this->session->userdata('id')));
+        $per_page = 20;
+        $config = array(
+            'base_url' => site_url('surat_direktur'),
+            'first_url' => site_url('surat_direktur'),
+            'per_page' => $per_page,
+            'page_query_string' => TRUE,
+            'use_page_numbers' => TRUE,
+            'total_rows' => $this->Surat_model->count_data('direktur', $this->session->userdata('id'), $filters)
+        );
+        $query = array_filter($filters, function ($value) { return $value !== '' && $value !== NULL; });
+        if ($query) {
+            $config['base_url'] .= '?' . http_build_query($query);
+            $config['first_url'] = $config['base_url'];
+        }
+        $max_page = max(1, (int) ceil($config['total_rows'] / $per_page));
+        $page = min($max_page, max(1, (int) $this->input->get('start')));
+        $offset = ($page - 1) * $per_page;
+        $this->load->library('pagination');
+        $this->pagination->initialize($config);
+        $data = array('title' => 'Antrian Direktur', 'surat' => $this->Surat_model->list_data('direktur', $this->session->userdata('id'), $filters, $per_page, $offset), 'filters' => $filters, 'pagination' => $this->pagination->create_links(), 'pending' => $this->Surat_model->pending_count('direktur', $this->session->userdata('id')));
         $this->load->view('template/header', $data);
         $this->load->view('surat/list_direktur', $data);
         $this->load->view('template/footer');

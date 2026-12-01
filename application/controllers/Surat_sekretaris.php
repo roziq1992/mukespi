@@ -34,7 +34,27 @@ class Surat_sekretaris extends CI_Controller
 
     public function index()
     {
-        $data = array('title' => 'Antrian Sekretaris', 'surat' => $this->Surat_model->list_data('sekretaris', $this->session->userdata('id'), $this->filters()), 'filters' => $this->filters(), 'pending' => $this->Surat_model->pending_count('sekretaris', $this->session->userdata('id')));
+        $filters = $this->filters();
+        $per_page = 20;
+        $config = array(
+            'base_url' => site_url('surat_sekretaris'),
+            'first_url' => site_url('surat_sekretaris'),
+            'per_page' => $per_page,
+            'page_query_string' => TRUE,
+            'use_page_numbers' => TRUE,
+            'total_rows' => $this->Surat_model->count_data('sekretaris', $this->session->userdata('id'), $filters)
+        );
+        $query = array_filter($filters, function ($value) { return $value !== '' && $value !== NULL; });
+        if ($query) {
+            $config['base_url'] .= '?' . http_build_query($query);
+            $config['first_url'] = $config['base_url'];
+        }
+        $max_page = max(1, (int) ceil($config['total_rows'] / $per_page));
+        $page = min($max_page, max(1, (int) $this->input->get('start')));
+        $offset = ($page - 1) * $per_page;
+        $this->load->library('pagination');
+        $this->pagination->initialize($config);
+        $data = array('title' => 'Antrian Sekretaris', 'surat' => $this->Surat_model->list_data('sekretaris', $this->session->userdata('id'), $filters, $per_page, $offset), 'filters' => $filters, 'pagination' => $this->pagination->create_links(), 'pending' => $this->Surat_model->pending_count('sekretaris', $this->session->userdata('id')));
         $this->load->view('template/header', $data);
         $this->load->view('surat/list_sekretaris', $data);
         $this->load->view('template/footer');
