@@ -195,6 +195,7 @@ $route['survei/terima'] = 'survei/terima';
 // Survei Kepuasan Pasien — monitoring internal (butuh login)
 $route['survei_admin'] = 'survei_admin/index';
 $route['survei_admin/data'] = 'survei_admin/data';
+$route['survei_admin/laporan_aspek'] = 'survei_admin/laporan_aspek';
 $route['survei_admin/detail/(:num)'] = 'survei_admin/detail/$1';
 $route['survei_admin/detail_responden/(:any)'] = 'survei_admin/detail_responden/$1';
 $route['survei_admin/tindak_lanjut'] = 'survei_admin/tindak_lanjut';

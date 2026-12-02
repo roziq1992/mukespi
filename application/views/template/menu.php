@@ -476,6 +476,7 @@
         <div class="bg-white py-2 collapse-inner rounded">
             <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin"><i class="fas fa-chart-line"></i> Dashboard Survei</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin/data"><i class="fas fa-list"></i> Data Survei</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin/laporan_aspek"><i class="fas fa-star-half-alt"></i> Detail Aspek</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin/data?kritik=1"><i class="fas fa-exclamation-triangle"></i> Keluhan Pasien</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin/aspek"><i class="fas fa-sliders-h"></i> Master Aspek</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/survei_admin/ekspor"><i class="fas fa-file-excel"></i> Ekspor Excel</a>

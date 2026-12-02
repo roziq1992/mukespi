@@ -141,6 +141,7 @@
 	</div>
 	<div class="sk-header-actions">
 		<a class="sk-btn" href="<?= site_url('survei_admin/data'); ?>"><i class="fas fa-list"></i> Data Survei</a>
+		<a class="sk-btn" href="<?= site_url('survei_admin/laporan_aspek') . '?' . http_build_query($f); ?>"><i class="fas fa-star-half-alt"></i> Detail Aspek</a>
 		<a class="sk-btn" href="<?= site_url('survei_admin/aspek'); ?>"><i class="fas fa-sliders-h"></i> Master Aspek</a>
 		<a class="sk-btn" href="<?= site_url('survei_admin/ekspor') . '?' . http_build_query($f); ?>"><i class="fas fa-file-excel"></i> Ekspor</a>
 		<a class="sk-btn solid" href="<?= site_url('survei'); ?>" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Formulir Pasien</a>

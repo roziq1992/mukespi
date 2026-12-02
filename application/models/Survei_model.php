@@ -332,6 +332,55 @@ public function statistik($f = array())
     }
 
     /**
+     * Jumlah jawaban untuk setiap nilai bintang pada tiap aspek.
+     */
+    public function rekap_detail_aspek($f = array())
+    {
+        $filter_responden = 'r.id = j.id_responden';
+        if (!empty($f['bulan']) && !empty($f['tahun'])) {
+            $filter_responden .= ' AND MONTH(r.tanggal_survei) = ' . (int) $f['bulan']
+                . ' AND YEAR(r.tanggal_survei) = ' . (int) $f['tahun'];
+        } elseif (!empty($f['tahun'])) {
+            $filter_responden .= ' AND YEAR(r.tanggal_survei) = ' . (int) $f['tahun'];
+        }
+        if (!empty($f['id_unit'])) {
+            $filter_responden .= ' AND r.id_unit = ' . (int) $f['id_unit'];
+        }
+
+        $this->db->select('a.id, a.nama_aspek, a.icon, a.urutan,
+                            COUNT(r.id) AS jml,
+                            SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 1 THEN 1 ELSE 0 END) AS skor_1,
+                            SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 2 THEN 1 ELSE 0 END) AS skor_2,
+                            SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 3 THEN 1 ELSE 0 END) AS skor_3,
+                            SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 4 THEN 1 ELSE 0 END) AS skor_4,
+                            SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 5 THEN 1 ELSE 0 END) AS skor_5')
+            ->from('survei_aspek a')
+            ->join('survei_jawaban j', 'j.id_aspek = a.id', 'left')
+            ->join('survei_responden r', $filter_responden, 'left', FALSE);
+        $this->db->group_by('a.id, a.nama_aspek, a.icon, a.urutan');
+        $this->db->order_by('a.urutan', 'ASC');
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Jawaban responden untuk nilai bintang terpilih.
+     */
+    public function detail_jawaban_skor($f)
+    {
+        $this->db->select('r.id AS id_responden, r.kode, r.nama, r.is_anonim,
+                            r.tanggal_survei, a.nama_aspek, a.icon, j.skor, u.nm_unit')
+            ->from('survei_jawaban j')
+            ->join('survei_aspek a', 'a.id = j.id_aspek')
+            ->join('survei_responden r', 'r.id = j.id_responden')
+            ->join('unit u', 'u.id_unit = r.id_unit', 'left')
+            ->where('j.skor', (int) $f['skor']);
+        $this->_filter($f);
+        $this->db->order_by('r.tanggal_survei', 'DESC');
+        $this->db->order_by('a.urutan', 'ASC');
+        return $this->db->get()->result();
+    }
+
+    /**
      * Sebaran jumlah bintang 1..5 (untuk grafik donat).
      */
     public function sebaran_skor($f = array())

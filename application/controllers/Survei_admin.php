@@ -97,6 +97,31 @@ class Survei_admin extends CI_Controller
         $this->load->view('template/footer');
     }
 
+    // ================= LAPORAN DETAIL ASPEK =================
+    public function laporan_aspek()
+    {
+        $f = $this->_filter_input();
+        $skor = (int) $this->input->get('skor');
+        if ($skor >= 1 && $skor <= 5) {
+            $f['skor'] = $skor;
+        }
+
+        $data = array(
+            'title'       => 'Laporan Detail Aspek Survei',
+            'f'           => $f,
+            'bulan'       => $this->_bulan_list(),
+            'tahun'       => $this->_tahun_list(),
+            'unit'        => $this->Survei_model->unit_pelayanan(),
+            'rekap_aspek' => $this->Survei_model->rekap_detail_aspek($f),
+            'detail_skor' => isset($f['skor']) ? $this->Survei_model->detail_jawaban_skor($f) : array(),
+            'label_skor'  => Survei_model::$label_skor,
+        );
+
+        $this->load->view('template/header', $data);
+        $this->load->view('survei_admin/laporan_aspek', $data);
+        $this->load->view('template/footer');
+    }
+
     // ===================== DETAIL =====================
     public function detail($id)
     {
