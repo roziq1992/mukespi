@@ -28,6 +28,7 @@
 .portal-sipardi .portal-icon { background:linear-gradient(135deg,#8b5cf6,#6337b5); }
 .portal-simonika .portal-icon { background:linear-gradient(135deg,#0891b2,#0e7490); }
 .portal-website .portal-icon { background:linear-gradient(135deg,#e11d48,#9f1239); }
+.portal-insiden .portal-icon { background:linear-gradient(135deg,#ef4444,#b91c1c); }
 .portal-sheet .portal-icon { background:linear-gradient(135deg,#16a34a,#15803d); }
 /* SIASSET - Sistem Informasi Aset */
 .portal-siasset .portal-icon { background:linear-gradient(135deg,#7c3aed,#5b21b6); }
@@ -113,7 +114,7 @@
 
         <!-- PELAPORAN INSIDEN -->
         <a class="portal-card portal-insiden" href="<?php echo site_url('insiden/create'); ?>">
-            <span class="portal-icon"><i class="fas fa-file-medical-alt"></i></span>
+            <span class="portal-icon"><i class="fas fa-exclamation-triangle"></i></span>
             <h3>LAPOR</h3>
             <p>Laporkan insiden pasien, budaya keselamatan, pelanggaran, atau insiden K3RS.</p>
             <span class="portal-open">Isi pelaporan <i class="fas fa-arrow-right"></i></span>

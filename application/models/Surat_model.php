@@ -3,7 +3,8 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 
 class Surat_model extends CI_Model
 {
-    const STATUS_HRD_VISIBLE = array('Sudah Diberi Nomor', 'Diteruskan ke Direktur');
+    const STATUS_HRD_VISIBLE = array('Sudah Diberi Nomor', 'Diteruskan ke Direktur', 'Didisposisikan');
+    const STATUS_HRD_PENDING = array('Sudah Diberi Nomor', 'Diteruskan ke Direktur');
 
     private function _apply_list_filters($role, $user_id, $filters)
     {
@@ -54,7 +55,7 @@ class Surat_model extends CI_Model
         if ($role === 'admin') $this->db->where_not_in('status', array('Selesai', 'Ditandatangani', 'Ditolak'));
         if ($role === 'sekretaris') $this->db->where_in('status', array('Diajukan', 'Diproses Sekretaris'));
         if ($role === 'direktur') $this->db->where_in('status', array('Sudah Diberi Nomor', 'Diteruskan ke Direktur'));
-        if ($role === 'hrd') $this->db->where_in('status', self::STATUS_HRD_VISIBLE);
+        if ($role === 'hrd') $this->db->where_in('status', self::STATUS_HRD_PENDING);
         return $this->db->count_all_results();
     }
     public function can_hrd_view($surat, $user_id)
