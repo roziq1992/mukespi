@@ -188,6 +188,7 @@
             <div class="row align-items-center mb-3">
                 <div class="col-md-6 mb-2 mb-md-0 d-flex align-items-center gap-2">
                     <?php echo anchor(site_url($ikp_modul . '/create'), '<i class="fas fa-plus mr-1"></i> Tambah Data', 'class="btn btn-primary btn-rounded px-4 shadow-sm" style="border-radius: 20px;"'); ?>
+                    <?php echo anchor(site_url($ikp_modul . '/dashboard'), '<i class="fas fa-chart-bar mr-1"></i> Dashboard Bulanan', 'class="btn btn-info btn-rounded px-3 ml-2 shadow-sm" style="border-radius: 20px;"'); ?>
                     <?php echo anchor(site_url($ikp_modul . '/excel'), '<i class="fas fa-file-excel mr-1"></i> Export Excel', 'class="btn btn-success btn-rounded px-3 ml-2 shadow-sm" style="border-radius: 20px;"'); ?>
                 </div>
                 <div class="col-md-6">

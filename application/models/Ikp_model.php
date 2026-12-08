@@ -23,6 +23,45 @@ class Ikp_model extends CI_Model
         return $this->db->get($this->table)->result();
     }
 
+    public function get_dashboard_jenis_insiden()
+    {
+        return $this->db
+            ->select("COALESCE(NULLIF(TRIM(jns_insiden), ''), 'Tidak diklasifikasikan') AS jenis_insiden", FALSE)
+            ->distinct()
+            ->from($this->table)
+            ->group_by("COALESCE(NULLIF(TRIM(jns_insiden), ''), 'Tidak diklasifikasikan')", FALSE)
+            ->order_by('jenis_insiden', 'ASC')
+            ->get()
+            ->result();
+    }
+
+    public function get_dashboard_tahun()
+    {
+        return $this->db
+            ->select('DISTINCT YEAR(tgl_kejadian) AS tahun', FALSE)
+            ->from($this->table)
+            ->where('tgl_kejadian >=', '2000-01-01')
+            ->order_by('tahun', 'DESC')
+            ->get()
+            ->result();
+    }
+
+    public function get_dashboard_jumlah_per_bulan($tahun)
+    {
+        $awal = sprintf('%04d-01-01', (int) $tahun);
+        $akhir = sprintf('%04d-01-01', (int) $tahun + 1);
+
+        return $this->db
+            ->select("COALESCE(NULLIF(TRIM(jns_insiden), ''), 'Tidak diklasifikasikan') AS jenis_insiden, MONTH(tgl_kejadian) AS bulan, COUNT(*) AS jumlah", FALSE)
+            ->from($this->table)
+            ->where('tgl_kejadian >=', $awal)
+            ->where('tgl_kejadian <', $akhir)
+            ->group_by("COALESCE(NULLIF(TRIM(jns_insiden), ''), 'Tidak diklasifikasikan'), MONTH(tgl_kejadian)", FALSE)
+            ->order_by('bulan', 'ASC')
+            ->get()
+            ->result();
+    }
+
     // get data by id
     function get_by_id($id)
     {

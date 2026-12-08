@@ -48,6 +48,67 @@ class Ikp extends CI_Controller
         $this->load->view('template/footer');
     }
 
+    public function dashboard()
+    {
+		$tahun_sekarang = (int) date('Y');
+		$tahun_input = trim((string) $this->input->get('tahun', TRUE));
+		$tahun = ctype_digit($tahun_input) ? (int) $tahun_input : $tahun_sekarang;
+		if ($tahun < 2000 || $tahun > $tahun_sekarang + 1) {
+			$tahun = $tahun_sekarang;
+		}
+
+		$jenis_insiden = array();
+		foreach ($this->Ikp_model->get_dashboard_jenis_insiden() as $row) {
+			$jenis_insiden[] = trim((string) $row->jenis_insiden);
+		}
+
+		$jumlah_per_jenis = array();
+		foreach ($jenis_insiden as $jenis) {
+			$jumlah_per_jenis[$jenis] = array_fill(0, 12, 0);
+		}
+
+		$jumlah_per_bulan = array_fill(0, 12, 0);
+		foreach ($this->Ikp_model->get_dashboard_jumlah_per_bulan($tahun) as $row) {
+			$jenis = trim((string) $row->jenis_insiden);
+			$bulan_index = (int) $row->bulan - 1;
+			if (isset($jumlah_per_jenis[$jenis]) && $bulan_index >= 0 && $bulan_index < 12) {
+				$jumlah = (int) $row->jumlah;
+				$jumlah_per_jenis[$jenis][$bulan_index] = $jumlah;
+				$jumlah_per_bulan[$bulan_index] += $jumlah;
+			}
+		}
+
+		$tahun_list = array($tahun_sekarang);
+		foreach ($this->Ikp_model->get_dashboard_tahun() as $row) {
+			$tahun_data = (int) $row->tahun;
+			if ($tahun_data >= 2000 && !in_array($tahun_data, $tahun_list, TRUE)) {
+				$tahun_list[] = $tahun_data;
+			}
+		}
+		if (!in_array($tahun, $tahun_list, TRUE)) {
+			$tahun_list[] = $tahun;
+		}
+		rsort($tahun_list, SORT_NUMERIC);
+
+		$data = array(
+			'title' => 'Dashboard IKP per Jenis Insiden',
+			'tahun' => $tahun,
+			'tahun_list' => $tahun_list,
+			'bulan_list' => array(
+				'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+				'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+			),
+			'jenis_insiden' => $jenis_insiden,
+			'jumlah_per_jenis' => $jumlah_per_jenis,
+			'jumlah_per_bulan' => $jumlah_per_bulan,
+			'total_tahun' => array_sum($jumlah_per_bulan),
+		);
+
+		$this->load->view('template/header', $data);
+		$this->load->view('ikp/ikp_dashboard', $data);
+		$this->load->view('template/footer');
+    }
+
     public function read($id) 
     {
         $row = $this->Ikp_model->get_by_id($id);

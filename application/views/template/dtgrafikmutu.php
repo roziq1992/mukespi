@@ -99,6 +99,62 @@ function number_format(number, decimals, dec_point, thousands_sep) {
   return s.join(dec);
 }
 
+Chart.plugins.register({
+  afterDatasetsDraw: function(chart) {
+    var ctx = chart.ctx;
+    var area = chart.chartArea;
+
+    chart.data.datasets.forEach(function(dataset, datasetIndex) {
+      var meta = chart.getDatasetMeta(datasetIndex);
+      meta.data.forEach(function(bar, index) {
+        var value = Number(dataset.data[index]);
+        if (!isFinite(value)) {
+          return;
+        }
+
+        var model = bar._model;
+        var y = model.y - 6;
+        if (y < area.top + 10) {
+          y = model.y + 14;
+        }
+
+        ctx.save();
+        ctx.font = 'bold 10px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fff';
+        ctx.strokeText(number_format(value), model.x, y);
+        ctx.fillStyle = dataset.backgroundColor;
+        ctx.fillText(number_format(value), model.x, y);
+        ctx.restore();
+      });
+    });
+  }
+});
+
+<?php
+    $nilai_minimum_grafik = NULL;
+    if (!empty($mutuindikator)) {
+        foreach ($mutuindikator as $row) {
+            foreach (array($row->capaian, $row->target) as $nilai) {
+                if ($nilai === NULL || $nilai === '' || !is_numeric($nilai)) {
+                    continue;
+                }
+                $nilai = (float) $nilai;
+                if ($nilai_minimum_grafik === NULL || $nilai < $nilai_minimum_grafik) {
+                    $nilai_minimum_grafik = $nilai;
+                }
+            }
+        }
+    }
+
+    $min_skala_grafik = $nilai_minimum_grafik === NULL
+        ? 0
+        : ($nilai_minimum_grafik >= 0 ? max(0, $nilai_minimum_grafik - 5) : $nilai_minimum_grafik - 5);
+?>
+var minSkalaGrafik = <?php echo json_encode($min_skala_grafik); ?>;
+
 // Area Chart Example
 var ctx = document.getElementById("myAreaChart");
 var myLineChart = new Chart(ctx, {
@@ -171,6 +227,7 @@ var myLineChart = new Chart(ctx, {
       }],
       yAxes: [{
         ticks: {
+          min: minSkalaGrafik,
           maxTicksLimit: 5,
           padding: 10,
           // Include a dollar sign in the ticks
@@ -188,7 +245,7 @@ var myLineChart = new Chart(ctx, {
       }],
     },
     legend: {
-      display: false
+      display: true
     },
     tooltips: {
       backgroundColor: "rgb(255,255,255)",

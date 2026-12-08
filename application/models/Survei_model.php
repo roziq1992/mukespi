@@ -337,6 +337,10 @@ public function statistik($f = array())
     public function rekap_detail_aspek($f = array())
     {
         $filter_responden = 'r.id = j.id_responden';
+        $filter_jawaban = 'j.id_aspek = a.id';
+        if (!empty($f['skor'])) {
+            $filter_jawaban .= ' AND j.skor = ' . (int) $f['skor'];
+        }
         if (!empty($f['bulan']) && !empty($f['tahun'])) {
             $filter_responden .= ' AND MONTH(r.tanggal_survei) = ' . (int) $f['bulan']
                 . ' AND YEAR(r.tanggal_survei) = ' . (int) $f['tahun'];
@@ -355,8 +359,9 @@ public function statistik($f = array())
                             SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 4 THEN 1 ELSE 0 END) AS skor_4,
                             SUM(CASE WHEN r.id IS NOT NULL AND j.skor = 5 THEN 1 ELSE 0 END) AS skor_5')
             ->from('survei_aspek a')
-            ->join('survei_jawaban j', 'j.id_aspek = a.id', 'left')
-            ->join('survei_responden r', $filter_responden, 'left', FALSE);
+            ->join('survei_jawaban j', $filter_jawaban, 'left', FALSE)
+            ->join('survei_responden r', $filter_responden, 'left', FALSE)
+            ->where('a.is_active', 1);
         $this->db->group_by('a.id, a.nama_aspek, a.icon, a.urutan');
         $this->db->order_by('a.urutan', 'ASC');
         return $this->db->get()->result();
@@ -373,6 +378,7 @@ public function statistik($f = array())
             ->join('survei_aspek a', 'a.id = j.id_aspek')
             ->join('survei_responden r', 'r.id = j.id_responden')
             ->join('unit u', 'u.id_unit = r.id_unit', 'left')
+            ->where('a.is_active', 1)
             ->where('j.skor', (int) $f['skor']);
         $this->_filter($f);
         $this->db->order_by('r.tanggal_survei', 'DESC');
