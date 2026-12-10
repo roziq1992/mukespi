@@ -134,14 +134,17 @@ class Penilaian_ep extends CI_Controller
     //   2. Sudah Dinilai   — EP yang sudah punya skor (track mana pun)
     // Persentase dihitung terhadap total EP pokja tsb. Warna batang ditentukan
     // di frontend: >= 80% hijau, >= 30% kuning, di bawah 30% merah.
-    private function _siapkan_data_grafik($periode)
+    private function _siapkan_data_grafik($periode, $jenis_penilaian = 'internal')
     {
         $kosong = array('label' => array(), 'total_ep' => array(), 'upload' => array(), 'nilai' => array());
         if (!$periode) {
             return $kosong;
         }
 
-        $rows = $this->Penilaian_ep_model->get_pokja_statistik_grafik($periode->id_periode);
+        $rows = $this->Penilaian_ep_model->get_pokja_statistik_grafik(
+            $periode->id_periode,
+            $jenis_penilaian
+        );
         if (empty($rows)) {
             return $kosong;
         }
@@ -220,10 +223,11 @@ class Penilaian_ep extends CI_Controller
     {
         $periode = $this->_active_periode();
         $jenis   = $this->_jenis_penilaian_saya();
+        $jenis_progress = $this->_is_surveior() ? 'internal' : $jenis;
 
         $pokja_list = array();
         if ($periode) {
-            $pokja_list = $this->Penilaian_ep_model->get_pokja_progress($periode->id_periode, $jenis);
+            $pokja_list = $this->Penilaian_ep_model->get_pokja_progress($periode->id_periode, $jenis_progress);
             $pokja_nilai = $this->_pokja_penilai_saya();
             $pokja_akses = $this->_pokja_boleh_akses();
             $jml_nilai   = 0;
@@ -241,7 +245,7 @@ class Penilaian_ep extends CI_Controller
         $data = array(
             'periode'         => $periode,
             'pokja_list'      => $pokja_list,
-            'grafik_data'     => $this->_siapkan_data_grafik($periode),
+            'grafik_data'     => $this->_siapkan_data_grafik($periode, 'internal'),
             'is_surveior'     => $this->_is_surveior(),
             'is_admin'        => $this->_is_admin(),
             'jml_pokja_nilai' => $jml_nilai,
@@ -291,6 +295,7 @@ class Penilaian_ep extends CI_Controller
             'master_edit_window' => $master_edit_window,
             'boleh_kelola_master' => $boleh_kelola_master,
             'jenis_saya'      => $this->_jenis_penilaian_saya(),
+            'track_tampil'    => $this->_is_surveior() ? 'internal' : $this->_jenis_penilaian_saya(),
             'is_surveior'     => $this->_is_surveior(),
             'is_admin'        => $this->_is_admin(),
             'boleh_nilai'     => $boleh_nilai,

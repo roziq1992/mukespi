@@ -404,7 +404,7 @@
 
             <?php if (!empty($is_surveior)): ?>
                 <div class="pe-surveior-banner">
-                    🧑‍💼 Anda login sebagai <strong>Surveior</strong>. Skor yang Anda isi tersimpan terpisah dari skor tim internal, supaya bisa dibandingkan di halaman Summary.
+                    🧑‍💼 Anda login sebagai <strong>Surveior</strong>. Progres, persentase, dan bukti pada halaman ini mengikuti data <strong>Internal tim RS</strong>. Penilaian Surveior bersifat pembanding dan tidak mengubah persentase tersebut.
                 </div>
             <?php elseif (empty($is_admin)): ?>
                 <div class="pe-flash">

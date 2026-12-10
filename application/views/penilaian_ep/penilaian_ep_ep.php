@@ -735,8 +735,9 @@
 
     // EP yang siap diinput = belum dinilai di track user yang sedang login
     $jml_belum_saya = 0;
+    $track_tampil = isset($track_tampil) ? $track_tampil : $jenis_saya;
     foreach ($ep_list as $ep) {
-        $sudah = ($jenis_saya === 'surveior') ? ($ep->skor_surveior !== NULL) : ($ep->skor_internal !== NULL);
+        $sudah = ($track_tampil === 'surveior') ? ($ep->skor_surveior !== NULL) : ($ep->skor_internal !== NULL);
         if (!$sudah) $jml_belum_saya++;
     }
 ?>
@@ -764,8 +765,8 @@
                 <span class="pe2-stat-chip" id="statTotalEp">📋 <?php echo count($ep_list) ?> EP</span>
                 <span class="pe2-stat-chip" id="statDinilai">
                     ✅ <?php echo count(array_filter($ep_list, function($e) use ($jenis_saya) {
-                        return $jenis_saya === 'surveior' ? ($e->skor_surveior !== NULL) : ($e->skor_internal !== NULL);
-                    })) ?> sudah dinilai (<?php echo $jenis_saya === 'surveior' ? 'Surveior' : 'Internal' ?>)
+                        return $e->skor_internal !== NULL;
+                    })) ?> sudah dinilai (Internal)
                 </span>
             </div>
         </div>
@@ -780,7 +781,7 @@
 
             <?php if (!empty($is_surveior)): ?>
                 <div class="pe2-surveior-banner">
-                    🧑‍💼 Anda mengisi skor sebagai <strong>Surveior</strong> — terpisah dari skor tim internal.
+                    🧑‍💼 Anda mengisi skor sebagai <strong>Surveior</strong> — terpisah dari skor tim internal. Jumlah bukti dan status progres yang ditampilkan mengikuti data <strong>Internal tim RS</strong>.
                 </div>
             <?php endif; ?>
 
@@ -877,7 +878,7 @@
                     $total_grup  = count($ep_grup);
                     $sudah_grup  = 0;
                     foreach ($ep_grup as $e) {
-                        $s = ($jenis_saya === 'surveior') ? ($e->skor_surveior !== NULL) : ($e->skor_internal !== NULL);
+                        $s = ($track_tampil === 'surveior') ? ($e->skor_surveior !== NULL) : ($e->skor_internal !== NULL);
                         if ($s) $sudah_grup++;
                     }
                     $persen_grup = $total_grup > 0 ? round($sudah_grup / $total_grup * 100) : 0;
@@ -924,14 +925,18 @@
                     // skor & keterangan milik user yang sedang login (track yang bisa diedit)
                     $skor_saya       = ($jenis_saya === 'surveior') ? $ep->skor_surveior : $ep->skor_internal;
                     $keterangan_saya = ($jenis_saya === 'surveior') ? $ep->keterangan_surveior : $ep->keterangan_internal;
-                    $sudah_dinilai   = ($skor_saya !== NULL);
+                    $sudah_dinilai   = ($track_tampil === 'surveior')
+                        ? ($ep->skor_surveior !== NULL)
+                        : ($ep->skor_internal !== NULL);
 
                     // skor track SEBALAH (buat dibandingkan, read-only)
                     $skor_lain      = ($jenis_saya === 'surveior') ? $ep->skor_internal : $ep->skor_surveior;
                     $label_lain     = ($jenis_saya === 'surveior') ? 'Skor Internal (Tim RS)' : 'Skor Surveior';
                     $ada_selisih    = ($skor_saya !== NULL && $skor_lain !== NULL && intval($skor_saya) !== intval($skor_lain));
 
-                    $jml_bukti_total = intval($ep->jml_bukti_internal) + intval($ep->jml_bukti_surveior);
+                    // Progres bukti dan status kartu mengikuti track Internal,
+                    // termasuk saat halaman dibuka oleh akun Surveior.
+                    $jml_bukti_total = intval($ep->jml_bukti_internal);
 
                     // Nomor tampilan (no_urut) dipakai kalau sudah diisi, fallback ke nomor resmi.
                     $no_tampil = ($ep->no_urut !== NULL) ? (int)$ep->no_urut : (int)$ep->no_ep;
@@ -940,7 +945,7 @@
                     // teks yang dipakai kolom pencarian
                     $teks_cari = trim('EP ' . $no_tampil_huruf . ' EP ' . $no_tampil . ' ' . $ep->no_ep . ' ' . $ep->isi_ep . ' ' . $grup['no_standar'] . ' ' . $grup['isi_standar']);
                 ?>
-                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-search="<?php echo html_escape($teks_cari) ?>">
+                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-dinilai-internal="<?php echo $ep->skor_internal !== NULL ? 1 : 0 ?>" data-search="<?php echo html_escape($teks_cari) ?>">
                     <div class="pe2-ep-top">
                         <div>
                             <div class="pe2-ep-label-row">
@@ -1164,6 +1169,7 @@ window.addEventListener('load', function() {
     var CI_BASE = '<?php echo site_url('penilaian_ep') ?>';
     var BISA_NILAI = <?php echo !empty($boleh_nilai) ? 'true' : 'false' ?>;
     var BISA_DOWNLOAD = <?php echo !empty($boleh_download) ? 'true' : 'false' ?>;
+    var TRACK_TAMPIL = <?php echo json_encode(isset($track_tampil) ? $track_tampil : $jenis_saya); ?>;
     var currentIdEp = null;
     var currentDokEp = null;
     var pickedFiles = [];
@@ -1415,11 +1421,16 @@ window.addEventListener('load', function() {
                     });
                 }
 
-                $card.toggleClass('pe2-saved', sudah);
+                var sudahTampil = (TRACK_TAMPIL === 'internal')
+                    ? (res.skor_internal !== null && res.skor_internal !== undefined && String(res.skor_internal) !== '')
+                    : sudah;
+                $card.attr('data-dinilai-internal', res.skor_internal !== null && res.skor_internal !== undefined && String(res.skor_internal) !== '' ? '1' : '0');
+                $card.attr('data-dinilai', sudahTampil ? '1' : '0');
+                $card.toggleClass('pe2-saved', sudahTampil);
                 $('#status-badge-' + idEp)
-                    .toggleClass('pe2-status-sudah', sudah)
-                    .toggleClass('pe2-status-belum', !sudah)
-                    .text(sudah ? 'Sudah Dinilai' : 'Belum Dinilai');
+                    .toggleClass('pe2-status-sudah', sudahTampil)
+                    .toggleClass('pe2-status-belum', !sudahTampil)
+                    .text(sudahTampil ? 'Sudah Dinilai' : 'Belum Dinilai');
 
                 var skorLain = (res.jenis_saya === 'surveior')
                     ? res.skor_internal
@@ -1495,6 +1506,10 @@ window.addEventListener('load', function() {
 // Update badge status + kotak banding (Sama/Beda) + ringkasan header, tanpa reload
 function peUpdateTampilanSetelahSimpan($card, idEp, skorBaru) {
     var sudahDinilai = (skorBaru !== undefined && skorBaru !== '');
+    if (TRACK_TAMPIL === 'internal') {
+        var sudahInternal = $card.attr('data-dinilai-internal');
+        sudahDinilai = (sudahInternal === '1');
+    }
 
     // 1) badge "Sudah/Belum Dinilai" + style card
     $card.toggleClass('pe2-saved', sudahDinilai);
@@ -1523,7 +1538,7 @@ function peUpdateTampilanSetelahSimpan($card, idEp, skorBaru) {
 
     // 3) hitung ulang chip "✅ X sudah Dinilai" di header, tanpa call server lagi
     var totalSudah = $('.pe2-status-badge.pe2-status-sudah').length;
-    $('#statDinilai').text('✅ ' + totalSudah + ' sudah Dinilai (<?php echo $jenis_saya === "surveior" ? "Surveior" : "Internal" ?>)');
+    $('#statDinilai').text('✅ ' + totalSudah + ' sudah Dinilai (Internal)');
 
     // 4) tandai status EP ini untuk filter "Belum Dinilai"
     $card.attr('data-dinilai', sudahDinilai ? '1' : '0');

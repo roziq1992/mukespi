@@ -75,10 +75,10 @@ class Penilaian_ep_model extends CI_Model
     }
 
     // Statistik per pokja untuk grafik batang di halaman daftar pokja.
-    // ep_dinilai    = EP yang sudah punya skor (track internal ATAU surveior)
-    // ep_ada_bukti  = EP yang punya minimal 1 file bukti terupload
+    // ep_dinilai    = EP yang sudah punya skor pada track yang dipilih
+    // ep_ada_bukti  = EP yang punya minimal 1 file bukti pada track yang dipilih
     // Keduanya memakai total_ep di pokja yang sama sebagai pembagi persentase.
-    public function get_pokja_statistik_grafik($id_periode)
+    public function get_pokja_statistik_grafik($id_periode, $jenis_penilaian = 'internal')
     {
         $this->db->select("
                 pokja.id AS id_pokja,
@@ -91,7 +91,12 @@ class Penilaian_ep_model extends CI_Model
         $this->db->from('pokja');
         $this->db->join('standar', 'standar.bab = pokja.bab');
         $this->db->join('elemen_penilaian ep', "ep.id_standar = standar.id_standar AND ep.tdd = 'N' AND ep.active = 'Y' AND standar.active = 'Y'");
-        $this->db->join('penilaian_ep pn', "pn.id_ep = ep.id_ep AND pn.id_periode = " . intval($id_periode), 'left');
+        $this->db->join(
+            'penilaian_ep pn',
+            "pn.id_ep = ep.id_ep AND pn.id_periode = " . intval($id_periode)
+                . " AND pn.jenis_penilaian = " . $this->db->escape($jenis_penilaian),
+            'left'
+        );
         $this->db->join('upload_bukti_ep ub', 'ub.id_penilaian = pn.id_penilaian', 'left');
         $this->db->where('pokja.active', 'Y');
         $this->db->group_by('pokja.id, pokja.bab, pokja.ket');
