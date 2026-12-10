@@ -717,6 +717,55 @@ class Penilaian_ep extends CI_Controller
 
     // ================= AJAX: SIMPAN SKOR =================
 
+    public function refresh_skor()
+    {
+        header('Content-Type: application/json');
+
+        $periode = $this->_active_periode();
+        if (!$periode) {
+            echo json_encode(array('status' => FALSE, 'message' => 'Tidak ada periode aktif'));
+            return;
+        }
+
+        $id_ep = intval($this->input->post('id_ep', TRUE));
+        if (!$id_ep) {
+            echo json_encode(array('status' => FALSE, 'message' => 'EP tidak valid'));
+            return;
+        }
+
+        if (!$this->_ep_tersedia($id_ep)) {
+            echo json_encode(array('status' => FALSE, 'message' => 'EP tidak tersedia'));
+            return;
+        }
+
+        $allowed = $this->_pokja_boleh_akses();
+        $id_pokja = $this->_id_pokja_dari_ep($id_ep);
+        if ($allowed !== NULL && !in_array($id_pokja, array_map('intval', $allowed), TRUE)) {
+            echo json_encode(array('status' => FALSE, 'message' => 'Anda tidak punya akses ke EP ini'));
+            return;
+        }
+
+        $jenis_saya = $this->_jenis_penilaian_saya();
+        $internal = $this->Penilaian_ep_model->get_penilaian(
+            $periode->id_periode, $id_ep, 'internal'
+        );
+        $surveior = $this->Penilaian_ep_model->get_penilaian(
+            $periode->id_periode, $id_ep, 'surveior'
+        );
+        $nilai_saya = $jenis_saya === 'surveior' ? $surveior : $internal;
+
+        echo json_encode(array(
+            'status' => TRUE,
+            'jenis_saya' => $jenis_saya,
+            'skor_saya' => $nilai_saya ? $nilai_saya->skor : NULL,
+            'keterangan_saya' => $nilai_saya ? $nilai_saya->keterangan : '',
+            'skor_internal' => $internal ? $internal->skor : NULL,
+            'keterangan_internal' => $internal ? $internal->keterangan : '',
+            'skor_surveior' => $surveior ? $surveior->skor : NULL,
+            'keterangan_surveior' => $surveior ? $surveior->keterangan : '',
+        ));
+    }
+
     public function save_skor()
     {
         header('Content-Type: application/json');

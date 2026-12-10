@@ -66,6 +66,52 @@
         gap: 6px;
     }
     .pe2-btn-summary:hover { background: rgba(255,255,255,0.28); color: #fff; text-decoration: none; }
+    .pe2-header-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .pe2-btn-refresh {
+        background: rgba(255,255,255,0.95);
+        border: 1px solid rgba(255,255,255,0.95);
+        color: #4f2f7a;
+        border-radius: 8px;
+        padding: 7px 14px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(35,20,55,0.16);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .pe2-btn-refresh:hover {
+        background: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(35,20,55,0.22);
+    }
+    .pe2-btn-refresh:disabled { cursor: wait; opacity: 0.78; transform: none; }
+    .pe2-btn-refresh .pe2-refresh-icon {
+        display: inline-block;
+        font-size: 0.9rem;
+    }
+    .pe2-btn-refresh.loading .pe2-refresh-icon {
+        animation: pe2RefreshSpin .75s linear infinite;
+    }
+    @keyframes pe2RefreshSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    @media (max-width: 576px) {
+        .pe2-header-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+    }
 
     .pe2-stats {
         display: flex;
@@ -462,6 +508,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
+        flex-wrap: wrap;
         gap: 10px;
     }
     .pe2-btn-simpan {
@@ -475,6 +522,30 @@
     }
     .pe2-btn-simpan:hover { background: #4f2f7a; }
     .pe2-btn-simpan:disabled { opacity: 0.6; }
+    .pe2-btn-refresh-catatan {
+        background: #edf3f8;
+        border: 1px solid #cdd8e4;
+        color: #40566d;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .pe2-btn-refresh-catatan:hover { background: #dfeaf3; color: #30465d; }
+    .pe2-btn-refresh-catatan:disabled { cursor: wait; opacity: 0.65; }
+    .pe2-btn-refresh-catatan.loading .pe2-refresh-catatan-icon {
+        display: inline-block;
+        animation: pe2CatatanSpin .75s linear infinite;
+    }
+    @keyframes pe2CatatanSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
 
     .pe2-btn-bukti {
         background: #f3eefb;
@@ -680,7 +751,13 @@
                     <h2><?php echo $pokja->bab ?> — <?php echo $pokja->ket ?></h2>
                     <p>Isi skor tiap EP lalu lampirkan bukti dokumen (boleh lebih dari 1 file per EP)</p>
                 </div>
-                <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe2-btn-summary">📊 Summary</a>
+                <div class="pe2-header-actions">
+                    <button type="button" class="pe2-btn-refresh" id="pe2BtnRefresh" title="Memuat ulang halaman">
+                        <span class="pe2-refresh-icon" aria-hidden="true">↻</span>
+                        <span>Refresh</span>
+                    </button>
+                    <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe2-btn-summary">📊 Summary</a>
+                </div>
             </div>
             <div class="pe2-stats">
                 <span class="pe2-stat-chip">📅 <?php echo $periode->nama_periode ?></span>
@@ -919,7 +996,7 @@
                         </div>
                     </div>
 
-                    <textarea class="pe2-keterangan" placeholder="Catatan / keterangan (opsional)" <?php echo empty($boleh_nilai) ? 'readonly' : '' ?>><?php echo $keterangan_saya ?></textarea>
+                    <textarea class="pe2-keterangan" placeholder="Catatan / keterangan (opsional)" <?php echo empty($boleh_nilai) ? 'readonly' : '' ?>><?php echo html_escape($keterangan_saya); ?></textarea>
 
                    <div class="pe2-banding-box" data-skor-lain="<?php echo ($skor_lain !== NULL) ? intval($skor_lain) : '' ?>">
     <span class="pe2-banding-label"><?php echo $label_lain ?>:</span>
@@ -937,7 +1014,18 @@
                         <?php if (!empty($boleh_nilai)): ?>
                         <div class="pe2-save-area">
                             <button type="button" class="pe2-btn-simpan" onclick="peSimpanSkor(<?php echo $ep->id_ep ?>)">💾 Simpan Skor</button>
+                            <button type="button" class="pe2-btn-refresh-catatan" onclick="peRefreshCatatan(<?php echo $ep->id_ep ?>)">
+                                <span class="pe2-refresh-catatan-icon">↻</span>
+                                <span>Refresh Catatan</span>
+                            </button>
                             <span class="pe2-save-tick" id="tick-<?php echo $ep->id_ep ?>">✔ Tersimpan</span>
+                        </div>
+                        <?php else: ?>
+                        <div class="pe2-save-area">
+                            <button type="button" class="pe2-btn-refresh-catatan" onclick="peRefreshCatatan(<?php echo $ep->id_ep ?>)">
+                                <span class="pe2-refresh-catatan-icon">↻</span>
+                                <span>Refresh Catatan</span>
+                            </button>
                         </div>
                         <?php endif; ?>
                         <div class="pe2-ep-action-right">
@@ -1079,6 +1167,19 @@ window.addEventListener('load', function() {
     var currentIdEp = null;
     var currentDokEp = null;
     var pickedFiles = [];
+
+    $(function() {
+        $('#pe2BtnRefresh').on('click', function() {
+            var $btn = $(this);
+            if ($btn.prop('disabled')) return;
+
+            $btn.prop('disabled', true).addClass('loading');
+            $btn.find('span:last').text('Memuat...');
+            window.setTimeout(function() {
+                window.location.reload();
+            }, 180);
+        });
+    });
 
     // =========================================================
     //  MINIMIZE / EXPAND GROUP STANDAR
@@ -1286,6 +1387,77 @@ window.addEventListener('load', function() {
     // =========================================================
     //  SIMPAN SKOR PER EP
     // =========================================================
+    window.peRefreshCatatan = function(idEp) {
+        var $card = $('#ep-card-' + idEp);
+        var $btn = $card.find('.pe2-btn-refresh-catatan');
+        $btn.prop('disabled', true).addClass('loading');
+        $btn.find('span:last').text('Memuat...');
+
+        $.ajax({
+            url: CI_BASE + '/refresh_skor',
+            method: 'POST',
+            dataType: 'json',
+            data: { id_ep: idEp },
+            success: function(res) {
+                if (!res || !res.status) {
+                    alert((res && res.message) ? res.message : 'Gagal memuat ulang catatan');
+                    return;
+                }
+
+                $card.find('.pe2-keterangan').val(res.keterangan_saya || '');
+
+                var skor = res.skor_saya;
+                var sudah = (skor !== null && skor !== undefined && String(skor) !== '');
+                $card.find('input[type="radio"]').prop('checked', false);
+                if (sudah) {
+                    $card.find('input[type="radio"]').each(function() {
+                        if (String($(this).val()) === String(skor)) $(this).prop('checked', true);
+                    });
+                }
+
+                $card.toggleClass('pe2-saved', sudah);
+                $('#status-badge-' + idEp)
+                    .toggleClass('pe2-status-sudah', sudah)
+                    .toggleClass('pe2-status-belum', !sudah)
+                    .text(sudah ? 'Sudah Dinilai' : 'Belum Dinilai');
+
+                var skorLain = (res.jenis_saya === 'surveior')
+                    ? res.skor_internal
+                    : res.skor_surveior;
+                var $banding = $card.find('.pe2-banding-box');
+                $banding.attr('data-skor-lain', skorLain !== null && skorLain !== undefined ? String(skorLain) : '');
+
+                var $skor = $banding.find('.pe2-banding-skor');
+                var $badge = $banding.find('.pe2-selisih-badge');
+                var $belum = $banding.find('.pe2-belum-dinilai-track');
+
+                if (skorLain !== null && skorLain !== undefined && String(skorLain) !== '') {
+                    var skorMaks = $card.find('.pe2-pill-full input[type="radio"]').val();
+                    var sama = (sudah && String(skor) === String(skorLain));
+                    if (!$skor.length) $banding.append('<span class="pe2-banding-skor"></span>');
+                    if (!$badge.length) $banding.append('<span class="pe2-selisih-badge"></span>');
+                    $banding.find('.pe2-banding-skor').text(String(skorLain) + ' / ' + String(skorMaks));
+                    $banding.find('.pe2-selisih-badge')
+                        .removeClass('pe2-selisih-beda pe2-selisih-sama')
+                        .addClass(sama ? 'pe2-selisih-sama' : 'pe2-selisih-beda')
+                        .text(sama ? '✔ Sama' : '⚠ Beda Skor');
+                    $belum.remove();
+                } else {
+                    $skor.remove();
+                    $badge.remove();
+                    if (!$belum.length) $banding.append('<span class="pe2-belum-dinilai-track">Belum dinilai</span>');
+                }
+            },
+            error: function() {
+                alert('Terjadi kesalahan saat memuat ulang catatan');
+            },
+            complete: function() {
+                $btn.prop('disabled', false).removeClass('loading');
+                $btn.find('span:last').text('Refresh Catatan');
+            }
+        });
+    };
+
     window.peSimpanSkor = function(idEp) {
         if (!BISA_NILAI) { alert('Anda tidak punya hak menilai pada pokja ini'); return; }
     var $card = $('#ep-card-' + idEp);

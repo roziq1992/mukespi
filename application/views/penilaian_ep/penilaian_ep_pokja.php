@@ -60,6 +60,49 @@
         color: #fff; 
         text-decoration: none; 
     }
+    .pe-header-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .pe-btn-refresh {
+        background: rgba(255, 255, 255, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        color: #4f2f7a;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(35, 20, 55, 0.16);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .pe-btn-refresh:hover {
+        background: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(35, 20, 55, 0.22);
+    }
+    .pe-btn-refresh:disabled { cursor: wait; opacity: 0.78; transform: none; }
+    .pe-btn-refresh .pe-refresh-icon { display: inline-block; }
+    .pe-btn-refresh.loading .pe-refresh-icon {
+        animation: peRefreshSpin .75s linear infinite;
+    }
+    @keyframes peRefreshSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    @media (max-width: 576px) {
+        .pe-header-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+    }
 
     /* Body & Alerts */
     .pe-body { padding: 22px; }
@@ -321,10 +364,33 @@
                         <span class="pe-periode-badge">📅 Periode aktif: <?php echo html_escape($periode->nama_periode) ?></span>
                     <?php endif; ?>
                 </div>
-                <?php if (!empty($periode)): ?>
-                    <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe-btn-summary">📊 Summary Internal vs Surveior</a>
-                <?php endif; ?>
+                <div class="pe-header-actions">
+                    <button type="button" class="pe-btn-refresh" id="peBtnRefresh" title="Memuat ulang halaman">
+                        <span class="pe-refresh-icon" aria-hidden="true">↻</span>
+                        <span>Refresh</span>
+                    </button>
+                    <?php if (!empty($periode)): ?>
+                        <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe-btn-summary">📊 Summary Internal vs Surveior</a>
+                    <?php endif; ?>
+                </div>
             </div>
+            <script>
+            (function () {
+                var button = document.getElementById('peBtnRefresh');
+                if (!button) return;
+
+                button.addEventListener('click', function () {
+                    if (button.disabled) return;
+                    button.disabled = true;
+                    button.classList.add('loading');
+                    var label = button.querySelector('span:last-child');
+                    if (label) label.textContent = 'Memuat...';
+                    window.setTimeout(function () {
+                        window.location.reload();
+                    }, 180);
+                });
+            })();
+            </script>
         </div>
 
         <!-- Body -->
