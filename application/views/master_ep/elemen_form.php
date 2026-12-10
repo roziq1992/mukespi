@@ -13,15 +13,27 @@
             $id_standar = set_value('id_standar', isset($row->id_standar) ? $row->id_standar : (!empty($context_standar) ? $context_standar : ''));
             $no_ep = set_value('no_ep', isset($row->no_ep) ? $row->no_ep : '');
             $isi_ep = set_value('isi_ep', isset($row->isi_ep) ? $row->isi_ep : '');
+            $kelengkapan_bukti = set_value('kelengkapan_bukti', isset($row->kelengkapan_bukti) ? $row->kelengkapan_bukti : '');
             $jenis_bukti = set_value('jenis_bukti', isset($row->jenis_bukti) ? $row->jenis_bukti : 'R');
             $skor_maks = set_value('skor_maks', isset($row->skor_maks) ? $row->skor_maks : 10);
             $active = set_value('active', isset($row->active) ? $row->active : 'Y');
             ?>
             <form method="post" action="<?php echo site_url('master_ep/elemen_form/' . $id); ?>">
+                <?php if (!empty($mode_bukti)): ?>
+                    <input type="hidden" name="mode" value="kelengkapan_bukti">
+                <?php endif; ?>
                 <?php if (!empty($penilaian_bab)): ?>
                     <input type="hidden" name="penilaian_bab" value="<?php echo html_escape($penilaian_bab); ?>">
                     <input type="hidden" name="context_standar" value="<?php echo (int)$context_standar; ?>">
                 <?php endif; ?>
+                <?php if (!empty($mode_bukti)): ?>
+                    <?php if (!empty($row)): ?>
+                        <div class="alert alert-light border">
+                            <strong>EP <?php echo html_escape((string)$row->no_ep); ?></strong>
+                            <div class="mt-1"><?php echo html_escape($row->isi_ep); ?></div>
+                        </div>
+                    <?php endif; ?>
+                <?php else: ?>
                 <div class="row">
                     <div class="col-md-4">
                         <div class="form-group">
@@ -100,6 +112,13 @@
                 <div class="form-group">
                     <label>Isi Elemen Penilaian</label>
                     <textarea class="form-control" name="isi_ep" rows="4" required><?php echo html_escape($isi_ep); ?></textarea>
+                </div>
+                <?php endif; ?>
+
+                <div class="form-group">
+                    <label>Kelengkapan Bukti</label>
+                    <textarea class="form-control" name="kelengkapan_bukti" rows="5"><?php echo html_escape($kelengkapan_bukti); ?></textarea>
+                    <small class="form-text text-muted">Gunakan baris terpisah untuk setiap jenis bukti (R, D, O, W, atau S).</small>
                 </div>
 
                 <div class="mt-3">

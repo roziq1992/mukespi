@@ -22,7 +22,7 @@ class Master_ep extends CI_Controller
         }
 
         if ($bab === '') {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Perubahan Standar dan EP hanya dapat dilakukan pada Pokja yang ditugaskan dan saat jadwal edit dibuka.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Perubahan Standar, EP, dan Kelengkapan Bukti hanya dapat dilakukan pada Pokja yang ditugaskan dan saat jadwal edit dibuka.</div>');
             redirect(site_url('penilaian_ep'));
             return FALSE;
         }
@@ -44,7 +44,7 @@ class Master_ep extends CI_Controller
             || empty($window->ends_at)
             || $now < $window->starts_at
             || $now > $window->ends_at) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Anda hanya dapat mengubah Standar dan EP pada Pokja yang ditugaskan selama jadwal edit dibuka.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Anda hanya dapat mengubah Standar, EP, dan Kelengkapan Bukti pada Pokja yang ditugaskan selama jadwal edit dibuka.</div>');
             redirect(site_url('penilaian_ep/pokja/' . rawurlencode($bab)));
             return FALSE;
         }
@@ -451,6 +451,10 @@ class Master_ep extends CI_Controller
     {
         $id = (int)$id;
         $row = $id > 0 ? $this->Master_ep_model->get_elemen_by_id($id) : NULL;
+        $mode = trim((string)($this->input->method() === 'post'
+            ? $this->input->post('mode', TRUE)
+            : $this->input->get('mode', TRUE)));
+        $mode_bukti = ($mode === 'kelengkapan_bukti');
         $penilaian_bab = trim((string)($this->input->method() === 'post'
             ? $this->input->post('penilaian_bab', TRUE)
             : $this->input->get('penilaian_bab', TRUE)));
@@ -482,16 +486,24 @@ class Master_ep extends CI_Controller
         $is_admin = ((int)$this->session->userdata('role_id') === $this->ROLE_ID_ADMIN);
 
         $this->load->library('form_validation');
-        $this->form_validation->set_rules('id_standar', 'Standar', 'trim|required|integer');
-        $this->form_validation->set_rules('no_ep', 'Nomor EP', 'trim|required|integer');
-        $this->form_validation->set_rules('isi_ep', 'Isi EP', 'trim|required');
-        $this->form_validation->set_rules('jenis_bukti', 'Jenis Bukti', 'trim|required|in_list[R,D,O,W,S]');
-        $this->form_validation->set_rules('skor_maks', 'Skor Maksimal', 'trim|required|integer');
-        $this->form_validation->set_rules('active', 'Status', 'trim|required|in_list[Y,N]');
+        if ($mode_bukti) {
+            $this->form_validation->set_rules('kelengkapan_bukti', 'Kelengkapan Bukti', 'trim');
+        } else {
+            $this->form_validation->set_rules('id_standar', 'Standar', 'trim|required|integer');
+            $this->form_validation->set_rules('no_ep', 'Nomor EP', 'trim|required|integer');
+            $this->form_validation->set_rules('isi_ep', 'Isi EP', 'trim|required');
+            $this->form_validation->set_rules('kelengkapan_bukti', 'Kelengkapan Bukti', 'trim');
+            $this->form_validation->set_rules('jenis_bukti', 'Jenis Bukti', 'trim|required|in_list[R,D,O,W,S]');
+            $this->form_validation->set_rules('skor_maks', 'Skor Maksimal', 'trim|required|integer');
+            $this->form_validation->set_rules('active', 'Status', 'trim|required|in_list[Y,N]');
+        }
 
         if ($this->form_validation->run() === FALSE) {
             $data = array(
-                'title' => $id > 0 ? 'Ubah Elemen Penilaian' : 'Tambah Elemen Penilaian',
+                'title' => $mode_bukti
+                    ? 'Ubah Kelengkapan Bukti EP'
+                    : ($id > 0 ? 'Ubah Elemen Penilaian' : 'Tambah Elemen Penilaian'),
+                'mode_bukti' => $mode_bukti,
                 'row' => $row,
                 'penilaian_bab' => $penilaian_bab,
                 'context_standar' => $context_standar,
@@ -501,6 +513,23 @@ class Master_ep extends CI_Controller
             $this->load->view('template/header', $data);
             $this->load->view('master_ep/elemen_form');
             $this->load->view('template/footer');
+            return;
+        }
+
+        if ($mode_bukti) {
+            if (!$row) {
+                $this->session->set_flashdata('message', '<div class="alert alert-danger">Elemen penilaian tidak ditemukan.</div>');
+                redirect(site_url('penilaian_ep'));
+                return;
+            }
+
+            $this->Master_ep_model->save_elemen(array(
+                'kelengkapan_bukti' => trim($this->input->post('kelengkapan_bukti', TRUE)),
+            ), $id);
+            $this->session->set_flashdata('message', '<div class="alert alert-success">Kelengkapan bukti EP berhasil disimpan.</div>');
+            redirect($penilaian_bab !== ''
+                ? site_url('penilaian_ep/pokja/' . rawurlencode($penilaian_bab))
+                : site_url('master_ep/elemen'));
             return;
         }
 
@@ -517,6 +546,7 @@ class Master_ep extends CI_Controller
             'id_standar' => $target_standar_id,
             'no_ep' => (int)$this->input->post('no_ep', TRUE),
             'isi_ep' => trim($this->input->post('isi_ep', TRUE)),
+            'kelengkapan_bukti' => trim($this->input->post('kelengkapan_bukti', TRUE)),
             'jenis_bukti' => trim($this->input->post('jenis_bukti', TRUE)),
             'skor_maks' => (int)$this->input->post('skor_maks', TRUE),
             'active' => $this->input->post('active', TRUE) === 'N' ? 'N' : 'Y',

@@ -188,6 +188,19 @@
         margin-bottom: 22px;
         box-shadow: 0 2px 10px rgba(106, 63, 160, 0.05);
     }
+    .pe-chart-box.pe-chart-hidden { display: none; }
+    .pe-chart-toggle {
+        display: block;
+        margin: 0 0 12px auto;
+        padding: 7px 12px;
+        border: 1px solid #dcc9f2;
+        border-radius: 8px;
+        background: #f7f2fc;
+        color: #5a3487;
+        font-size: .78rem;
+        font-weight: 700;
+    }
+    .pe-chart-toggle:hover { background: #eee3f8; }
     .pe-chart-head {
         display: flex;
         align-items: flex-start;
@@ -360,8 +373,22 @@
                 $g_p_upload = $g_total_ep > 0 ? round($g_upload / $g_total_ep * 100) : 0;
                 $g_p_nilai  = $g_total_ep > 0 ? round($g_nilai / $g_total_ep * 100) : 0;
             ?>
+                <button type="button" class="pe-chart-toggle" id="peChartToggle" aria-expanded="true">
+                    Sembunyikan Grafik
+                </button>
                 <!-- ============ GRAFIK BATANG ============ -->
-                <div class="pe-chart-box">
+                <div class="pe-chart-box" id="peChartBox">
+                    <script>
+                    (function () {
+                        try {
+                            if (localStorage.getItem('pePenilaianGrafikHidden') === '1') {
+                                document.getElementById('peChartBox').className += ' pe-chart-hidden';
+                            }
+                        } catch (error) {
+                            console.warn('Preferensi tampilan grafik tidak dapat dibaca.', error);
+                        }
+                    })();
+                    </script>
                     <div class="pe-chart-head">
                         <div>
                             <h3 class="pe-chart-title">📈 Grafik Progres Penilaian per Pokja</h3>
@@ -442,8 +469,30 @@
 
                 <script>
                 (function () {
-                    if (typeof Chart === 'undefined') return;
+                    var chartBox = document.getElementById('peChartBox');
+                    var toggle = document.getElementById('peChartToggle');
+                    var hidden = chartBox.className.indexOf('pe-chart-hidden') !== -1;
+                    toggle.textContent = hidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+                    toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
 
+                    toggle.addEventListener('click', function () {
+                        hidden = !hidden;
+                        chartBox.className = chartBox.className.replace(/\s*pe-chart-hidden/g, '');
+                        if (hidden) chartBox.className += ' pe-chart-hidden';
+                        toggle.textContent = hidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+                        toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                        try {
+                            localStorage.setItem('pePenilaianGrafikHidden', hidden ? '1' : '0');
+                        } catch (error) {
+                            console.warn('Preferensi tampilan grafik tidak dapat disimpan.', error);
+                        }
+                        if (!hidden && window.pePenilaianCharts) {
+                            window.pePenilaianCharts.forEach(function (chart) { chart.resize(); });
+                        }
+                    });
+
+                    if (typeof Chart === 'undefined') return;
+                    window.pePenilaianCharts = [];
                     var label     = <?php echo json_encode($grafik_data['label']); ?>;
                     var totalEP  = <?php echo json_encode($grafik_data['total_ep']); ?>;
                     var dataUp   = <?php echo json_encode($grafik_data['upload']); ?>;
@@ -505,7 +554,7 @@
 
                         var leg = legendCustom(data);
 
-                        return new Chart(ctx, {
+                        var chart = new Chart(ctx, {
                             type: 'bar',
                             data: {
                                 labels: label,
@@ -582,6 +631,8 @@
                                 hover: { mode: 'nearest', intersect: true }
                             }
                         });
+                        window.pePenilaianCharts.push(chart);
+                        return chart;
                     }
 
                     opsiGrafik('chartUpload', dataUp);

@@ -36,6 +36,15 @@
     .pe2-master-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px 50px; }
     .pe2-master-actions .pe2-master-link { padding: 4px 9px; font-size: .7rem; }
     .pe2-ep-edit { color: #6a3fa0; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+    .pe2-ep-label-row,
+    .pe2-kelengkapan-bukti-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+    .pe2-ep-label-row .pe2-ep-no { margin-bottom: 0; }
+    .pe2-kelengkapan-bukti-head strong { margin-bottom: 0; }
     .pe2-edit-window { margin-bottom: 16px; padding: 12px 14px; border-radius: 9px; font-size: .82rem; }
     .pe2-edit-window.open { color: #17653b; background: #eaf7ef; border: 1px solid #c9ead5; }
     .pe2-edit-window.closed { color: #4a5b70; background: #eef2f7; border: 1px solid #dce3eb; }
@@ -339,6 +348,19 @@
     }
     .pe2-ep-isi { font-size: 0.88rem; color: #33475b; font-weight: 600; margin-bottom: 2px; }
     .pe2-ep-maks { font-size: 0.75rem; color: #8a94a6; }
+    .pe2-kelengkapan-bukti {
+        margin-top: 9px;
+        padding: 9px 11px;
+        border-left: 3px solid #6a3fa0;
+        border-radius: 6px;
+        background: #f8f5fc;
+        color: #4a3c5f;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+    .pe2-kelengkapan-bukti strong { display: inline-block; margin-bottom: 0; color: #5a3487; }
+    .pe2-kelengkapan-bukti-text { white-space: pre-line; }
 
     .pe2-status-badge {
         font-size: 0.7rem;
@@ -429,11 +451,17 @@
     .pe2-belum-dinilai-track { color: #8a94a6; font-style: italic; }
 
     .pe2-ep-actions {
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-items: center;
         margin-top: 12px;
-        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .pe2-save-area {
+        grid-column: 1;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
         gap: 10px;
     }
     .pe2-btn-simpan {
@@ -462,7 +490,24 @@
     }
     .pe2-btn-bukti:hover { background: #e9dbf7; }
 
-    .pe2-ep-action-right { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .pe2-ep-action-right {
+        grid-column: 3;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-left: 0;
+    }
+    @media (max-width: 576px) {
+        .pe2-ep-actions {
+            grid-template-columns: 1fr;
+        }
+        .pe2-save-area,
+        .pe2-ep-action-right {
+            grid-column: 1;
+            justify-self: start;
+        }
+    }
     .pe2-btn-dok {
         background: #edf7f4;
         border: 1px solid #c3e5db;
@@ -582,6 +627,23 @@
 </style>
 
 <?php
+    // Tampilan nomor EP memakai huruf, tetapi no_ep/no_urut tetap disimpan
+    // apa adanya di database. Mapping mengikuti urutan kolom spreadsheet: 1=A, 2=B, ... 27=AA.
+    if (!function_exists('pe_nomer_ep_huruf')) {
+        function pe_nomer_ep_huruf($angka) {
+            $angka = intval($angka);
+            if ($angka < 1) return '';
+
+            $huruf = '';
+            while ($angka > 0) {
+                $angka--;
+                $huruf = chr(65 + ($angka % 26)) . $huruf;
+                $angka = intval($angka / 26);
+            }
+            return $huruf;
+        }
+    }
+
     // Kelompokkan EP per Standar supaya tiap standar bisa di-minimize sendiri2
     $grup_standar = array();
     foreach ($standar_list as $standar) {
@@ -655,17 +717,17 @@
             <?php if (!empty($is_admin)): ?>
                 <div class="pe2-edit-window closed">
                     <strong><i class="fas fa-user-shield"></i> Akses master admin selalu aktif.</strong>
-                    Jadwal di bawah ini menentukan kapan pengguna yang ditugaskan ke Pokja ini dapat mengedit Standar dan EP.
+                    Jadwal di bawah ini menentukan kapan pengguna yang ditugaskan ke Pokja ini dapat mengedit Standar, EP, dan Kelengkapan Bukti.
                 </div>
             <?php elseif (!empty($boleh_kelola_master)): ?>
                 <div class="pe2-edit-window open">
-                    <strong><i class="fas fa-lock-open"></i> Pengeditan Standar dan EP dibuka.</strong>
+                    <strong><i class="fas fa-lock-open"></i> Pengeditan Standar, EP, dan Kelengkapan Bukti dibuka.</strong>
                     Anda dapat mengubah master pada Pokja ini sampai
                     <strong><?php echo html_escape(date('d-m-Y H:i', strtotime($master_edit_window->ends_at))); ?></strong>.
                 </div>
             <?php else: ?>
                 <div class="pe2-edit-window closed">
-                    <strong><i class="fas fa-lock"></i> Pengeditan Standar dan EP sedang ditutup.</strong>
+                    <strong><i class="fas fa-lock"></i> Pengeditan Standar, EP, dan Kelengkapan Bukti sedang ditutup.</strong>
                     Pengeditan hanya tersedia bagi pengguna yang ditugaskan ke Pokja ini selama jadwal yang ditentukan admin.
                 </div>
             <?php endif; ?>
@@ -796,28 +858,48 @@
 
                     // Nomor tampilan (no_urut) dipakai kalau sudah diisi, fallback ke nomor resmi.
                     $no_tampil = ($ep->no_urut !== NULL) ? (int)$ep->no_urut : (int)$ep->no_ep;
+                    $no_tampil_huruf = pe_nomer_ep_huruf($no_tampil);
 
                     // teks yang dipakai kolom pencarian
-                    $teks_cari = trim('EP ' . $no_tampil . ' ' . $ep->no_ep . ' ' . $ep->isi_ep . ' ' . $grup['no_standar'] . ' ' . $grup['isi_standar']);
+                    $teks_cari = trim('EP ' . $no_tampil_huruf . ' EP ' . $no_tampil . ' ' . $ep->no_ep . ' ' . $ep->isi_ep . ' ' . $grup['no_standar'] . ' ' . $grup['isi_standar']);
                 ?>
                 <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-search="<?php echo html_escape($teks_cari) ?>">
                     <div class="pe2-ep-top">
                         <div>
-                            <span class="pe2-ep-no">EP <?php echo $no_tampil ?></span>
-                            <?php if ($ep->no_urut !== NULL && (int)$ep->no_urut !== (int)$ep->no_ep): ?>
-                                <span class="pe2-ep-resmi" title="Nomor resmi dari dokumen SIPARDI/Kemenkes">no. resmi <?php echo (int)$ep->no_ep ?></span>
-                            <?php endif; ?>
+                            <div class="pe2-ep-label-row">
+                                <span class="pe2-ep-no">EP <?php echo html_escape($no_tampil_huruf) ?></span>
+                                <?php if ($ep->no_urut !== NULL && (int)$ep->no_urut !== (int)$ep->no_ep): ?>
+                                    <span class="pe2-ep-resmi" title="Nomor resmi dari dokumen SIPARDI/Kemenkes">no. resmi <?php echo (int)$ep->no_ep ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($boleh_kelola_master)): ?>
+                                    <a class="pe2-ep-edit" href="<?php echo site_url('master_ep/elemen_form/' . (int)$ep->id_ep) . '?penilaian_bab=' . rawurlencode($pokja->bab) . '&id_standar=' . (int)$grup['id_standar']; ?>">
+                                        <i class="fas fa-pen"></i> Edit EP
+                                    </a>
+                                <?php endif; ?>
+                            </div>
                             <div class="pe2-ep-isi"><?php echo $ep->isi_ep ?></div>
+                            <?php if (!empty($ep->kelengkapan_bukti) || !empty($boleh_kelola_master)): ?>
+                                <div class="pe2-kelengkapan-bukti">
+                                    <div class="pe2-kelengkapan-bukti-head">
+                                        <strong>Kelengkapan Bukti</strong>
+                                        <?php if (!empty($boleh_kelola_master)): ?>
+                                            <a class="pe2-ep-edit" href="<?php echo site_url('master_ep/elemen_form/' . (int)$ep->id_ep) . '?mode=kelengkapan_bukti&penilaian_bab=' . rawurlencode($pokja->bab) . '&id_standar=' . (int)$grup['id_standar']; ?>">
+                                                <i class="fas fa-list-check"></i> Edit Kelengkapan
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if (!empty($ep->kelengkapan_bukti)): ?>
+                                        <div class="pe2-kelengkapan-bukti-text"><?php echo html_escape($ep->kelengkapan_bukti); ?></div>
+                                    <?php else: ?>
+                                        <div class="pe2-kelengkapan-bukti-text text-muted">Belum diisi.</div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                             <div class="pe2-ep-maks">Skor maksimal: <?php echo $skor_maks ?></div>
                         </div>
                         <span class="pe2-status-badge <?php echo $sudah_dinilai ? 'pe2-status-sudah' : 'pe2-status-belum' ?>" id="status-badge-<?php echo $ep->id_ep ?>">
                             <?php echo $sudah_dinilai ? 'Sudah Dinilai' : 'Belum Dinilai' ?>
                         </span>
-                        <?php if (!empty($boleh_kelola_master)): ?>
-                            <a class="pe2-ep-edit" href="<?php echo site_url('master_ep/elemen_form/' . (int)$ep->id_ep) . '?penilaian_bab=' . rawurlencode($pokja->bab) . '&id_standar=' . (int)$grup['id_standar']; ?>">
-                                <i class="fas fa-pen"></i> Edit EP
-                            </a>
-                        <?php endif; ?>
                     </div>
 
                     <div class="pe2-track-label"><?php echo $jenis_saya === 'surveior' ? 'Skor Anda (Surveior)' : 'Skor Anda (Internal)' ?></div>
@@ -853,18 +935,18 @@
 
                     <div class="pe2-ep-actions">
                         <?php if (!empty($boleh_nilai)): ?>
-                        <div style="display:flex; align-items:center; gap:10px;">
+                        <div class="pe2-save-area">
                             <button type="button" class="pe2-btn-simpan" onclick="peSimpanSkor(<?php echo $ep->id_ep ?>)">💾 Simpan Skor</button>
                             <span class="pe2-save-tick" id="tick-<?php echo $ep->id_ep ?>">✔ Tersimpan</span>
                         </div>
                         <?php endif; ?>
                         <div class="pe2-ep-action-right">
                             <?php if (!empty($boleh_dok)): ?>
-                                <button type="button" class="pe2-btn-dok" onclick='peBukaModalDokDukung(<?php echo (int) $ep->id_ep ?>, <?php echo json_encode((string) $no_tampil) ?>)'>
+                                <button type="button" class="pe2-btn-dok" onclick='peBukaModalDokDukung(<?php echo (int) $ep->id_ep ?>, <?php echo json_encode((string) $no_tampil_huruf) ?>)'>
                                     Ket. Dokumen
                                 </button>
                             <?php endif; ?>
-                            <button type="button" class="pe2-btn-bukti" onclick='peBukaModalBukti(<?php echo (int) $ep->id_ep ?>, <?php echo json_encode((string) $ep->no_ep) ?>)'>
+                            <button type="button" class="pe2-btn-bukti" onclick='peBukaModalBukti(<?php echo (int) $ep->id_ep ?>, <?php echo json_encode((string) $no_tampil_huruf) ?>)'>
                                 <?php echo !empty($boleh_nilai) ? '📎 Kelola Bukti' : '👁️ Lihat Bukti'; ?>
                                 <span class="pe2-bukti-count" id="badge-bukti-<?php echo $ep->id_ep ?>"><?php echo $jml_bukti_total ?></span>
                             </button>

@@ -118,7 +118,7 @@ class Penilaian_ep_model extends CI_Model
     {
         $this->db->select("
                 standar.id_standar, standar.no_standar, standar.isi_standar,
-                ep.id_ep, ep.no_ep, ep.no_urut, ep.isi_ep, ep.skor_maks,
+                ep.id_ep, ep.no_ep, ep.no_urut, ep.isi_ep, ep.kelengkapan_bukti, ep.skor_maks,
 
                 pi.id_penilaian AS id_penilaian_internal,
                 pi.skor AS skor_internal,
