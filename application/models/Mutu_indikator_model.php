@@ -253,7 +253,7 @@ function get_limit_data($limit, $start = 0, $q = NULL, $idindikator = NULL) {
         return round($total / count($rows), 2);
     }
 
-    // rata-rata capaian + jumlah num/denum dalam rentang tanggal (isi otomatis form validasi)
+    // Total numerator + denominator dalam rentang tanggal (isi otomatis form validasi)
     function sum_range($id_indikator, $awal = NULL, $akhir = NULL)
     {
         $this->db->select('IFNULL(SUM(num),0) AS num, IFNULL(SUM(demu),0) AS demu', FALSE);
@@ -266,37 +266,9 @@ function get_limit_data($limit, $start = 0, $q = NULL, $idindikator = NULL) {
         }
         $row = $this->db->get($this->table)->row();
 
-        // Hitung rata-rata capaian per baris harian (sama dengan avg_capaian_range)
-        $indikator = $this->db
-            ->select('jenis, judul')
-            ->where('id_indikator', (int) $id_indikator)
-            ->get('list_indikator')
-            ->row();
-        $jenis = $indikator ? $indikator->jenis : '';
-        $judul = $indikator ? $indikator->judul : '';
-
-        $this->db->where('id_indikator', (int) $id_indikator);
-        if ($awal !== NULL && $awal !== '') {
-            $this->db->where('tanggal >=', $awal);
-        }
-        if ($akhir !== NULL && $akhir !== '') {
-            $this->db->where('tanggal <=', $akhir);
-        }
-        $rows = $this->db->get($this->table)->result();
-
-        $avg_capaian = 0;
-        if (!empty($rows)) {
-            $total_capaian = 0;
-            foreach ($rows as $r) {
-                $total_capaian += $this->hitung_capaian($r->num, $r->demu, $jenis, $judul);
-            }
-            $avg_capaian = round($total_capaian / count($rows), 2);
-        }
-
         return array(
-            'num'         => $row ? (float) $row->num : 0,
-            'demu'        => $row ? (float) $row->demu : 0,
-            'avg_capaian' => $row->demu > 0 ? round($row->num / $row->demu * 100, 2) : 0, // fallback to avoid division by zero
+            'num'  => $row ? (float) $row->num : 0,
+            'demu' => $row ? (float) $row->demu : 0,
         );
     }
 

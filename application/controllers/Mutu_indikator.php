@@ -286,8 +286,8 @@ class Mutu_indikator extends CI_Controller
         $this->form_validation->set_rules('tanggal_awal', 'Tanggal Awal', 'trim|required');
         $this->form_validation->set_rules('tanggal_akhir', 'Tanggal Akhir', 'trim|required');
         $this->form_validation->set_rules('tanggal_validasi', 'Tanggal Validasi', 'trim|required');
-        $this->form_validation->set_rules('num', 'Rata-rata Capaian Indikator', 'trim|required|numeric');
-        $this->form_validation->set_rules('demu', 'Capaian Validator', 'trim|required|numeric');
+        $this->form_validation->set_rules('num', 'Total Numerator', 'trim|required|numeric');
+        $this->form_validation->set_rules('demu', 'Total Denumerator', 'trim|required|numeric');
         $this->form_validation->set_rules('nilai_validasi', 'Nilai Validasi', 'trim|required|numeric');
         $this->form_validation->set_error_delimiters('<span class="text-danger">', '</span>');
 

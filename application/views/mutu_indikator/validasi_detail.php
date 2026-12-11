@@ -242,24 +242,22 @@
 
 	<?php
 	$std_validasi = ($validasi->nilai_validasi !== NULL) ? (float) $validasi->nilai_validasi : NULL;
-	$capaian = ((float) $validasi->num > 0) ? round($validasi->demu / $validasi->num * 100, 2) : 0;
-	$valid = ($std_validasi !== NULL) && ($capaian >= $std_validasi);
+	$total_pic = (float) $validasi->num + (float) $validasi->demu;
+	$capaian = ($std_validasi !== NULL && $std_validasi > 0 && $total_pic > 0)
+		? round(($std_validasi / $total_pic) * 100, 2)
+		: 0;
+	$valid = ($std_validasi !== NULL) && ($capaian >= 90);
 	?>
 	<div class="summary-grid">
 		<div class="sum-item">
-			<div class="sum-label">Rata-rata Capaian Indikator</div>
-			<div class="sum-value"><?php echo $validasi->num ?></div>
-			<div class="sum-sub">Rata-rata capaian dari inputan user pada periode</div>
-		</div>
-		<div class="sum-item">
-			<div class="sum-label">Capaian Validator</div>
-			<div class="sum-value"><?php echo $validasi->demu ?></div>
-			<div class="sum-sub">Isian validator pada periode</div>
+			<div class="sum-label">Num PIC / Demu PIC</div>
+			<div class="sum-value"><?php echo $validasi->num ?> / <?php echo $validasi->demu ?></div>
+			<div class="sum-sub">Gabungan total numerator dan denumerator input PIC</div>
 		</div>
 		<div class="sum-item sum-accent">
 			<div class="sum-label">Nilai Capaian</div>
 			<div class="sum-value"><?php echo $capaian ?>%</div>
-			<div class="sum-sub">Capaian validator / rata-rata capaian &times; 100</div>
+			<div class="sum-sub">Nilai Validasi / (Total Num PIC + Total Demu PIC) &times; 100</div>
 		</div>
 		<div class="sum-item sum-gold">
 			<div class="sum-label">Nilai Validasi (Standar)</div>

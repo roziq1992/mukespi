@@ -647,8 +647,7 @@ $tanggal = date("Y-m-d");
 					<tr>
 						<th class="col-no">No</th>
 						<th>Periode</th>
-						<th>Rata-rata Capaian</th>
-						<th>Capaian Validator</th>
+						<th>Num PIC / Demu PIC</th>
 						<th>Nilai Validasi</th>
 						<th>Nilai Capaian</th>
 						<th>Status</th>
@@ -662,13 +661,15 @@ $tanggal = date("Y-m-d");
 					<tr>
 						<td class="col-no"><?php echo $no ?></td>
 						<?php
-						$v_capaian = ((float) $v->num > 0) ? round($v->demu / $v->num * 100, 2) : 0;
-						$v_valid = ($v->nilai_validasi !== NULL) && $v_capaian >= (float) $v->nilai_validasi;
+						$v_total_pic = (float) $v->num + (float) $v->demu;
+						$v_capaian = ((float) $v->nilai_validasi > 0 && $v_total_pic > 0)
+							? round(((float) $v->nilai_validasi / $v_total_pic) * 100, 2)
+							: 0;
+						$v_valid = ($v->nilai_validasi !== NULL) && $v_capaian >= 90;
 						$v_class = $v_valid ? 'ok' : 'low';
 						?>
 						<td data-label="Periode" class="txt-mono"><?php echo $v->tanggal_awal ?> &rarr; <?php echo $v->tanggal_akhir ?></td>
-						<td data-label="Rata-rata Capaian"><?php echo $v->num ?></td>
-						<td data-label="Capaian Validator"><?php echo $v->demu ?></td>
+						<td data-label="Num PIC / Demu PIC"><?php echo $v->num ?> / <?php echo $v->demu ?></td>
 						<td data-label="Nilai Validasi"><?php echo $v->nilai_validasi ?></td>
 						<td data-label="Nilai Capaian"><?php echo $v_capaian ?></td>
 						<td data-label="Status"><span class="badge-capaian <?php echo $v_class ?>"><span class="dot"></span><?php echo $v_valid ? 'Valid' : 'Tidak Valid' ?></span></td>
@@ -793,14 +794,11 @@ $tanggal = date("Y-m-d");
 					<small class="text-muted">Tanggal pelaksanaan validasi oleh validator.</small>
 				</div>
 				<div class="form-group">
-					<label class="font-weight-bold">Rata-rata Capaian Indikator (num)</label>
-					<input type="number" step="any" name="num" id="val_num" class="form-control" placeholder="0" readonly>
-					<small class="text-muted">Terisi otomatis dari rata-rata capaian data mutu pada periode tersebut.</small>
-				</div>
-				<div class="form-group">
-					<label class="font-weight-bold">Capaian Validator (denum)</label>
-					<input type="number" step="any" name="demu" id="val_demu" class="form-control" placeholder="0" required>
-					<small class="text-muted">Isian bebas dari validator.</small>
+					<label class="font-weight-bold">Num PIC / Demu PIC</label>
+					<input type="text" id="val_num_demu" class="form-control" placeholder="0 / 0" readonly>
+					<small class="text-muted">Total numerator dan denumerator dari seluruh input PIC pada periode tersebut.</small>
+					<input type="hidden" name="num" id="val_num">
+					<input type="hidden" name="demu" id="val_demu">
 				</div>
 				<div class="form-group">
 					<label class="font-weight-bold">Nilai Validasi (Standar)</label>
@@ -808,7 +806,7 @@ $tanggal = date("Y-m-d");
 					<small class="text-muted">Acuan standar validasi. Data mutu dinyatakan VALID bila nilai capaian &ge; nilai validasi.</small>
 				</div>
 				<div class="form-group">
-					<label class="font-weight-bold">Nilai Capaian (denum / num &times; 100)</label>
+					<label class="font-weight-bold">Hasil Validasi (Nilai Validasi / (Num PIC + Demu PIC) &times; 100)</label>
 					<div class="input-group">
 						<input type="text" id="val_capaian" class="form-control font-weight-bold" value="0" readonly>
 						<div class="input-group-append">
@@ -843,6 +841,7 @@ $tanggal = date("Y-m-d");
 			$('#val_tanggal_akhir').val('');
 			$('#val_num').val('');
 			$('#val_demu').val('');
+			$('#val_num_demu').val('');
 			$('#val_nilai_validasi').val('');
 			hitungCapaian();
 		});
@@ -856,53 +855,54 @@ $tanggal = date("Y-m-d");
 				tanggal_awal: awal,
 				tanggal_akhir: akhir
 			}, function (res) {
-				if (res && res.avg_capaian !== undefined) {
-					$('#val_num').val(res.avg_capaian);
+				if (res && res.num !== undefined && res.demu !== undefined) {
+					$('#val_num').val(res.num);
+					$('#val_demu').val(res.demu);
+					$('#val_num_demu').val(res.num + ' / ' + res.demu);
 					hitungCapaian();
 				}
 			}, 'json');
 		}
 		function hitungCapaian() {
 			var num = parseFloat($('#val_num').val()) || 0;
-			var demuRaw = $('#val_demu').val();
+			var demu = parseFloat($('#val_demu').val()) || 0;
 			var standarRaw = $('#val_nilai_validasi').val();
-			var demu = parseFloat(demuRaw) || 0;
 			var standar = parseFloat(standarRaw) || 0;
-			var capaian = num > 0 ? (demu / num * 100) : 0;
+			var totalPic = num + demu;
+			var capaian = standar > 0 && totalPic > 0 ? ((standar / totalPic) * 100) : 0;
 			$('#val_capaian').val(capaian.toFixed(2));
 
 			var $box = $('#val_status');
-			var info = '<b>' + capaian.toFixed(2) + '%</b> &nbsp;=&nbsp; <b>' + demu + '</b> / <b>' + num + '</b> &times; 100';
+			var info = '<b>' + capaian.toFixed(2) + '%</b> &nbsp;=&nbsp; <b>' + standar + '</b> / (<b>' + num + '</b> + <b>' + demu + '</b>) &times; 100';
 
-			if (num > 0 && demuRaw !== '' && standarRaw !== '') {
-				if (capaian >= standar) {
+			if (standar > 0 && standarRaw !== '') {
+				if (capaian >= 90) {
 					$box.removeClass('vs-invalid vs-wait').addClass('vs-valid show').html(
 						'<div class="vs-title"><i class="fa fa-check-circle"></i> VALID</div>' +
-						'<div>Nilai capaian <b>' + capaian.toFixed(2) + '%</b> memenuhi standar <b>' + standar + '</b> (capaian &ge; standar). Data mutu dinyatakan <b>VALID</b>.</div>' +
+						'<div>Hasil validasi <b>' + capaian.toFixed(2) + '%</b> mencapai batas minimal <b>90%</b>. Data mutu dinyatakan <b>VALID</b>.</div>' +
 						'<div class="vs-detail">' + info + '</div>'
 					);
 				} else {
 					$box.removeClass('vs-valid vs-wait').addClass('vs-invalid show').html(
 						'<div class="vs-title"><i class="fa fa-times-circle"></i> TIDAK VALID</div>' +
-						'<div>Nilai capaian <b>' + capaian.toFixed(2) + '%</b> belum mencapai standar <b>' + standar + '</b> (capaian &lt; standar). Data mutu dinyatakan <b>TIDAK VALID</b>.</div>' +
+						'<div>Hasil validasi <b>' + capaian.toFixed(2) + '%</b> belum mencapai batas minimal <b>90%</b>. Data mutu dinyatakan <b>TIDAK VALID</b>.</div>' +
 						'<div class="vs-detail">' + info + '</div>'
 					);
 				}
-			} else if (num <= 0) {
+			} else if (standar <= 0) {
 				$box.removeClass('vs-valid vs-invalid').addClass('vs-wait show').html(
-					'<div class="vs-title"><i class="fa fa-exclamation-circle"></i> Rata-rata capaian tidak valid</div>' +
-					'<div>Nilai rata-rata capaian indikator harus lebih besar dari 0 agar rasio capaian dapat dihitung.</div>'
+					'<div class="vs-title"><i class="fa fa-exclamation-circle"></i> Nilai validasi tidak valid</div>' +
+					'<div>Nilai validasi harus lebih besar dari 0 agar hasil validasi dapat dihitung.</div>'
 				);
 			} else {
 				$box.removeClass('vs-valid vs-invalid').addClass('vs-wait show').html(
 					'<div class="vs-title"><i class="fa fa-info-circle"></i> Menunggu isian</div>' +
-					'<div>Isi <b>Capaian Validator</b> dan <b>Nilai Validasi (Standar)</b> untuk melihat hasil validasi.</div>'
+					'<div>Isi <b>Nilai Validasi (Standar)</b> untuk melihat hasil validasi.</div>'
 				);
 			}
 		}
 		$('#val_tanggal_awal').on('change', isiOtomatis);
 		$('#val_tanggal_akhir').on('change', isiOtomatis);
-		$('#val_demu').on('input', hitungCapaian);
 		$('#val_nilai_validasi').on('input', hitungCapaian);
 	}
 	init();
