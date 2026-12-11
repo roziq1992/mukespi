@@ -40,6 +40,8 @@ class Cuci_tangan extends CI_Controller
             'pagination' => $this->pagination->create_links(),
             'total_rows' => $config['total_rows'],
             'start' => $start,
+            'unit2' => $this->Cuci_tangan_model->unit(),
+            'moment2' => $this->Cuci_tangan_model->moment(),
         );
         $this->load->view('template/header',$data);
         $this->load->view('cuci_tangan/cuci_tangan_list');
@@ -133,6 +135,58 @@ class Cuci_tangan extends CI_Controller
             $this->session->set_flashdata('message', 'Create Record Success');
             redirect(site_url('cuci_tangan'));
         }
+    }
+
+    public function range_action()
+    {
+        $tanggal_awal = $this->input->post('tanggal_awal', TRUE);
+        $tanggal_akhir = $this->input->post('tanggal_akhir', TRUE);
+
+        $this->form_validation->set_rules('nm', 'Nama', 'trim|required');
+        $this->form_validation->set_rules('profesi', 'Profesi', 'trim|required');
+        $this->form_validation->set_rules('unit', 'Unit', 'trim|required');
+        $this->form_validation->set_rules('kesempatan', 'Kesempatan', 'trim|required');
+        $this->form_validation->set_rules('cucitangan', 'Cuci Tangan', 'trim|required');
+        $this->form_validation->set_rules('ketcuci', 'Jenis Cuci', 'trim|required');
+        $this->form_validation->set_rules('moment', 'Moment', 'trim|required');
+
+        if (
+            !$this->_is_valid_date($tanggal_awal) ||
+            !$this->_is_valid_date($tanggal_akhir) ||
+            $tanggal_awal > $tanggal_akhir ||
+            $this->form_validation->run() == FALSE
+        ) {
+            $this->session->set_flashdata('message', 'Input rentang cuci tangan belum valid. Periksa tanggal dan seluruh isian.');
+            redirect(site_url('cuci_tangan'));
+            return;
+        }
+
+        $data = array(
+            'nm' => $this->input->post('nm', TRUE),
+            'profesi' => $this->input->post('profesi', TRUE),
+            'unit' => (int) $this->input->post('unit', TRUE),
+            'kesempatan' => (int) $this->input->post('kesempatan', TRUE),
+            'cucitangan' => $this->input->post('cucitangan', TRUE),
+            'ketcuci' => $this->input->post('ketcuci', TRUE),
+            'moment' => (int) $this->input->post('moment', TRUE),
+        );
+
+        $jumlah = $this->Cuci_tangan_model->insert_range($tanggal_awal, $tanggal_akhir, $data);
+        if ($jumlah > 0) {
+            $this->session->set_flashdata('message', $jumlah . ' data cuci tangan berhasil disimpan untuk rentang tanggal.');
+        } else {
+            $this->session->set_flashdata('message', 'Data cuci tangan rentang tanggal gagal disimpan.');
+        }
+        redirect(site_url('cuci_tangan'));
+    }
+
+    private function _is_valid_date($date)
+    {
+        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return FALSE;
+        }
+        $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+        return $parsed && $parsed->format('Y-m-d') === $date;
     }
     
     public function update($id) 

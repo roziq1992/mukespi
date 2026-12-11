@@ -83,6 +83,30 @@ class Cuci_tangan_model extends CI_Model
         $this->db->insert($this->table, $data);
     }
 
+    function insert_range($tanggal_awal, $tanggal_akhir, $data)
+    {
+        $rows = array();
+        $current = new DateTime($tanggal_awal);
+        $end = new DateTime($tanggal_akhir);
+        $end->modify('+1 day');
+
+        foreach (new DatePeriod($current, new DateInterval('P1D'), $end) as $tanggal) {
+            $row = $data;
+            $row['tanggal'] = $tanggal->format('Y-m-d');
+            $rows[] = $row;
+        }
+
+        if (empty($rows)) {
+            return 0;
+        }
+
+        $this->db->trans_start();
+        $this->db->insert_batch($this->table, $rows);
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() ? count($rows) : 0;
+    }
+
     // update data
     function update($id, $data)
     {

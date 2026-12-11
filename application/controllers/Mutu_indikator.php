@@ -410,6 +410,13 @@ class Mutu_indikator extends CI_Controller
         }
 
         $rows = $this->Mutu_indikator_model->get_export_data($id_indikator, $tanggal_awal, $tanggal_akhir);
+        $indikator = $this->db
+            ->select('jenis, judul')
+            ->where('id_indikator', $id_indikator)
+            ->get('list_indikator')
+            ->row();
+        $jenis = $indikator ? $indikator->jenis : '';
+        $judul = $indikator ? $indikator->judul : '';
         $this->load->helper('exportexcel');
         $namaFile = 'mutu_indikator_' . $id_indikator . '_' . str_replace('-', '', $tanggal_awal) . '_' . str_replace('-', '', $tanggal_akhir) . '.xls';
         $tablehead = 0;
@@ -433,6 +440,8 @@ class Mutu_indikator extends CI_Controller
 	xlsWriteLabel($tablehead, $kolomhead++, "Id Indikator");
 	xlsWriteLabel($tablehead, $kolomhead++, "Num");
 	xlsWriteLabel($tablehead, $kolomhead++, "Demu");
+	xlsWriteLabel($tablehead, $kolomhead++, "Capaian");
+	xlsWriteLabel($tablehead, $kolomhead++, "Target");
 
     foreach ($rows as $data) {
             $kolombody = 0;
@@ -443,6 +452,8 @@ class Mutu_indikator extends CI_Controller
 	    xlsWriteNumber($tablebody, $kolombody++, $data->id_indikator);
 	    xlsWriteNumber($tablebody, $kolombody++, $data->num);
 	    xlsWriteNumber($tablebody, $kolombody++, $data->demu);
+	    xlsWriteNumber($tablebody, $kolombody++, $this->Mutu_indikator_model->hitung_capaian($data->num, $data->demu, $jenis, $judul));
+	    xlsWriteNumber($tablebody, $kolombody++, (float) $data->target);
 
 	    $tablebody++;
             $nourut++;

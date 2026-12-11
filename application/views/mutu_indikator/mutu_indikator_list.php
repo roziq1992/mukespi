@@ -706,11 +706,11 @@ $tanggal = date("Y-m-d");
 			<div class="modal-body" style="font-size:14px;">
 				<div class="form-group">
 					<label class="font-weight-bold" for="excel_tanggal_awal">Tanggal Awal</label>
-					<input type="date" name="tanggal_awal" id="excel_tanggal_awal" class="form-control" required>
+					<input type="date" name="tanggal_awal" id="excel_tanggal_awal" class="form-control" value="<?php echo date('Y-m-01'); ?>" required>
 				</div>
 				<div class="form-group mb-0">
 					<label class="font-weight-bold" for="excel_tanggal_akhir">Tanggal Akhir</label>
-					<input type="date" name="tanggal_akhir" id="excel_tanggal_akhir" class="form-control" required>
+					<input type="date" name="tanggal_akhir" id="excel_tanggal_akhir" class="form-control" value="<?php echo date('Y-m-t'); ?>" required>
 				</div>
 				<input type="hidden" name="id" value="<?php echo (int) $this->input->get('id'); ?>">
 				<input type="hidden" name="judul" value="<?php echo html_escape($this->input->get('judul')); ?>">
@@ -904,6 +904,15 @@ $tanggal = date("Y-m-d");
 		$('#val_tanggal_awal').on('change', isiOtomatis);
 		$('#val_tanggal_akhir').on('change', isiOtomatis);
 		$('#val_nilai_validasi').on('input', hitungCapaian);
+
+		$('#mutuExcelModal form').on('submit', function () {
+			var awal = $('#excel_tanggal_awal').val();
+			var akhir = $('#excel_tanggal_akhir').val();
+			if (awal && akhir && akhir < awal) {
+				alert('Tanggal akhir tidak boleh lebih awal dari tanggal awal.');
+				return false;
+			}
+		});
 	}
 	init();
 })();

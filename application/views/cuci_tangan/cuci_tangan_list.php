@@ -288,6 +288,113 @@
 			</div>
 		</div>
 
+		<div class="modal fade" id="ctRangeModal" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+				<form method="post" action="<?php echo site_url('cuci_tangan/range_action'); ?>" class="modal-content border-0 shadow-lg" style="border-radius:14px; overflow:hidden;">
+					<div class="modal-header" style="background:#1E293B; color:#fff;">
+						<h5 class="modal-title font-weight-bold" style="font-size:1rem;">
+							<i class="fa fa-calendar mr-2"></i>Input Cuci Tangan Rentang Tanggal
+						</h5>
+						<button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+							<span aria-hidden="true">&times;</span>
+						</button>
+					</div>
+					<div class="modal-body" style="font-size:14px;">
+						<p class="text-muted">Satu set data akan disimpan untuk setiap tanggal dari awal sampai akhir.</p>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_tanggal_awal">Tanggal Awal</label>
+								<input type="date" name="tanggal_awal" id="ct_tanggal_awal" class="form-control" required>
+							</div>
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_tanggal_akhir">Tanggal Akhir</label>
+								<input type="date" name="tanggal_akhir" id="ct_tanggal_akhir" class="form-control" required>
+							</div>
+						</div>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_nm">Nama</label>
+								<input type="text" name="nm" id="ct_nm" class="form-control" placeholder="Nama" required>
+							</div>
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_profesi">Profesi</label>
+								<select name="profesi" id="ct_profesi" class="form-control" required>
+									<option value="Dokter">Dokter</option>
+									<option value="Perawat">Perawat</option>
+									<option value="Bidan">Bidan</option>
+									<option value="Penunjang Medis">Penunjang Medis</option>
+								</select>
+							</div>
+						</div>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_unit">Unit</label>
+								<select name="unit" id="ct_unit" class="form-control" required>
+									<?php foreach ($unit2 as $unit): ?>
+										<option value="<?php echo (int) $unit->id_unit ?>"><?php echo html_escape($unit->nm_unit) ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_moment">Moment</label>
+								<select name="moment" id="ct_moment" class="form-control" required>
+									<?php foreach ($moment2 as $moment): ?>
+										<option value="<?php echo (int) $moment->id_moment ?>"><?php echo html_escape($moment->nm_moment) ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+						</div>
+						<div class="form-row">
+							<div class="form-group col-md-4">
+								<label class="font-weight-bold" for="ct_kesempatan">Kesempatan</label>
+								<select name="kesempatan" id="ct_kesempatan" class="form-control" required>
+									<?php for ($i = 1; $i <= 20; $i++): ?>
+										<option value="<?php echo $i ?>"><?php echo $i ?></option>
+									<?php endfor; ?>
+								</select>
+							</div>
+							<div class="form-group col-md-4">
+								<label class="font-weight-bold" for="ct_cucitangan">Cuci Tangan</label>
+								<select name="cucitangan" id="ct_cucitangan" class="form-control" required>
+									<option value="Ya">Ya</option>
+									<option value="Tidak">Tidak</option>
+								</select>
+							</div>
+							<div class="form-group col-md-4">
+								<label class="font-weight-bold" for="ct_ketcuci">Jenis Cuci</label>
+								<select name="ketcuci" id="ct_ketcuci" class="form-control" required>
+									<option value="-">-</option>
+									<option value="H-RUB">H-RUB</option>
+									<option value="H-WASH">H-WASH</option>
+								</select>
+							</div>
+						</div>
+					</div>
+					<div class="modal-footer justify-content-between">
+						<button type="button" class="btn btn-secondary px-3" data-dismiss="modal">Batal</button>
+						<button type="submit" class="btn px-4 font-weight-bold" style="background:#0D9488; color:#fff;">
+							<i class="fa fa-save mr-1"></i> Simpan Rentang
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
+		<script>
+		(function () {
+			if (!window.jQuery) return;
+			var $ = window.jQuery;
+			$('#ctRangeModal form').on('submit', function () {
+				var awal = $('#ct_tanggal_awal').val();
+				var akhir = $('#ct_tanggal_akhir').val();
+				if (awal && akhir && akhir < awal) {
+					alert('Tanggal akhir tidak boleh lebih awal dari tanggal awal.');
+					return false;
+				}
+			});
+		})();
+		</script>
+
 		<!-- Card Body -->
 		<div class="ct-body">
 			
@@ -302,6 +409,9 @@
 			<div class="ct-toolbar">
 				<div class="ct-actions-left">
 					<?php echo anchor(site_url('cuci_tangan/create'), '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah Data', 'class="btn-ct-primary"'); ?>
+					<button type="button" class="btn-ct-primary" data-toggle="modal" data-target="#ctRangeModal">
+						<i class="fa fa-calendar"></i> Input Rentang Tanggal
+					</button>
 					<?php echo anchor(site_url('cuci_tangan/excel'), '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Export Excel', 'class="btn-ct-excel"'); ?>
 				</div>
 
