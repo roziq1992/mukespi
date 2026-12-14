@@ -1005,6 +1005,15 @@
                         </span>
                     </div>
 
+                    <?php if (!empty($boleh_download) && empty($is_surveior)): ?>
+                        <div class="pe2-master-actions">
+                            <a class="pe2-master-link"
+                               href="<?php echo site_url('penilaian_ep/unduh_bukti_standar/' . (int) $grup['id_standar']); ?>">
+                                <i class="fas fa-file-archive"></i> Download Bukti Standar <?php echo html_escape($grup['no_standar']); ?> (ZIP)
+                            </a>
+                        </div>
+                    <?php endif; ?>
+
                     <?php if (!empty($boleh_kelola_master)): ?>
                         <div class="pe2-master-actions">
                             <a class="pe2-master-link" href="<?php echo site_url('master_ep/standar_form/' . $grup['id_standar']) . '?penilaian_bab=' . rawurlencode($pokja->bab); ?>">

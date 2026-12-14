@@ -221,6 +221,31 @@ class Penilaian_ep_model extends CI_Model
         return $this->db->where('id_penilaian', $id_penilaian)->order_by('uploaded_at', 'DESC')->get('upload_bukti_ep')->result();
     }
 
+    public function get_bukti_by_standar($id_standar, $id_periode)
+    {
+        return $this->db->select(
+                'ub.id_upload, ub.nama_file, ub.path_file, ub.uploaded_at,
+                 ub.uploaded_by, pn.jenis_penilaian,
+                 ep.id_ep, ep.no_ep, ep.no_urut, s.no_standar, s.isi_standar',
+                FALSE
+            )
+            ->from('upload_bukti_ep ub')
+            ->join('penilaian_ep pn', 'pn.id_penilaian = ub.id_penilaian')
+            ->join('elemen_penilaian ep', 'ep.id_ep = pn.id_ep')
+            ->join('standar s', 's.id_standar = ep.id_standar')
+            ->where('s.id_standar', (int) $id_standar)
+            ->where('pn.id_periode', (int) $id_periode)
+            ->where('ep.active', 'Y')
+            ->where('ep.tdd', 'N')
+            ->where('s.active', 'Y')
+            ->order_by('COALESCE(ep.no_urut, ep.no_ep)', 'ASC', FALSE)
+            ->order_by('ep.no_ep', 'ASC')
+            ->order_by('pn.jenis_penilaian', 'ASC')
+            ->order_by('ub.uploaded_at', 'ASC')
+            ->get()
+            ->result();
+    }
+
     public function get_bukti_by_id($id_upload)
     {
         return $this->db->where('id_upload', $id_upload)->get('upload_bukti_ep')->row();

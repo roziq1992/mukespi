@@ -956,6 +956,156 @@ class Penilaian_ep extends CI_Controller
         $this->_kirim_file($file->path_file, $file->nama_file, 'attachment');
     }
 
+    // Download seluruh bukti pada satu Standar dalam satu file ZIP.
+    // Struktur ZIP:
+    // Standar <no>/EP <nomor>/<Internal|Surveior>/<nama file>
+    public function unduh_bukti_standar($id_standar)
+    {
+        $periode = $this->_active_periode();
+        if (!$periode) {
+            show_error('Tidak ada periode akreditasi aktif.', 404);
+            return;
+        }
+
+        $standar = $this->db
+            ->where('id_standar', (int) $id_standar)
+            ->where('active', 'Y')
+            ->get('standar')
+            ->row();
+        if (!$standar) {
+            show_error('Standar tidak ditemukan atau tidak aktif.', 404);
+            return;
+        }
+
+        $id_pokja = $this->_id_pokja_dari_standar((int) $id_standar);
+        if (!$id_pokja) {
+            show_error('Pokja Standar tidak ditemukan.', 404);
+            return;
+        }
+
+        if (!$this->_boleh_download_pokja($id_pokja) && !$this->_is_admin()) {
+            show_error('Anda tidak punya hak download dokumen pada Pokja ini.', 403);
+            return;
+        }
+
+        $files = $this->Penilaian_ep_model->get_bukti_by_standar(
+            (int) $id_standar,
+            (int) $periode->id_periode
+        );
+        if (empty($files)) {
+            $this->session->set_flashdata(
+                'message',
+                '<div class="pe2-flash">Standar ' . html_escape($standar->no_standar) . ' belum memiliki bukti dokumen.</div>'
+            );
+            redirect(site_url('penilaian_ep/pokja/' . rawurlencode($standar->bab)));
+            return;
+        }
+
+        if (!class_exists('ZipArchive')) {
+            show_error('Fitur ZIP tidak tersedia pada server PHP ini.', 500);
+            return;
+        }
+
+        $tmp_dir = sys_get_temp_dir();
+        $zip_path = tempnam($tmp_dir, 'epb_');
+        if ($zip_path === FALSE) {
+            show_error('Tidak dapat membuat file ZIP sementara.', 500);
+            return;
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($zip_path, ZipArchive::OVERWRITE) !== TRUE) {
+            @unlink($zip_path);
+            show_error('Tidak dapat membuat arsip ZIP.', 500);
+            return;
+        }
+
+        $standar_folder = $this->_nama_folder('Standar ' . $standar->no_standar);
+        $nama_counter = array();
+        $added = 0;
+
+        foreach ($files as $file) {
+            $path_full = FCPATH . $file->path_file;
+            if (empty($file->path_file) || !is_file($path_full)) {
+                continue;
+            }
+
+            $no_ep = ($file->no_urut !== NULL) ? (int) $file->no_urut : (int) $file->no_ep;
+            $ep_folder = $this->_nama_folder('EP ' . pe_nomer_ep_huruf($no_ep));
+            $track = strtolower((string) $file->jenis_penilaian) === 'surveior' ? 'Surveior' : 'Internal';
+            $nama_asli = basename((string) $file->nama_file);
+            $ext = pathinfo($nama_asli, PATHINFO_EXTENSION);
+            $base = pathinfo($nama_asli, PATHINFO_FILENAME);
+            $nama_aman = $this->_nama_folder($base);
+            if ($nama_aman === '') {
+                $nama_aman = 'Dokumen';
+            }
+            $nama_zip = $this->_nama_folder(
+                $standar_folder . '_EP_' . $ep_folder . '_' . $track . '_' . $nama_aman
+            ) . ($ext !== '' ? '.' . strtolower($ext) : '');
+
+            $path_zip = $standar_folder . '/' . $ep_folder . '/' . $track . '/' . $nama_zip;
+            $counter_key = strtolower($path_zip);
+            if (isset($nama_counter[$counter_key])) {
+                $nama_counter[$counter_key]++;
+                $nama_utama = pathinfo($nama_zip, PATHINFO_FILENAME);
+                $nama_ext = pathinfo($nama_zip, PATHINFO_EXTENSION);
+                $path_zip = $standar_folder . '/' . $ep_folder . '/' . $track . '/' .
+                    $nama_utama . '_' . $nama_counter[$counter_key] .
+                    ($nama_ext !== '' ? '.' . $nama_ext : '');
+            } else {
+                $nama_counter[$counter_key] = 1;
+            }
+
+            if ($zip->addFile($path_full, $path_zip)) {
+                $added++;
+            }
+        }
+
+        $zip->close();
+
+        if ($added <= 0) {
+            @unlink($zip_path);
+            show_error('Tidak ada file bukti yang masih tersedia di server.', 404);
+            return;
+        }
+
+        $nama_zip = 'Backup_' . $this->_nama_folder($standar->bab) .
+            '_Standar_' . $this->_nama_folder($standar->no_standar) .
+            '_Periode_' . $this->_nama_folder($periode->nama_periode) . '.zip';
+
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . str_replace('"', '', $nama_zip) . '"');
+        header('Content-Length: ' . filesize($zip_path));
+        header('Cache-Control: no-store');
+        readfile($zip_path);
+        @unlink($zip_path);
+        exit;
+    }
+
+    private function _id_pokja_dari_standar($id_standar)
+    {
+        $row = $this->db
+            ->select('p.id')
+            ->from('standar s')
+            ->join('pokja p', 'p.bab = s.bab')
+            ->where('s.id_standar', (int) $id_standar)
+            ->limit(1)
+            ->get()
+            ->row();
+        return $row ? (int) $row->id : 0;
+    }
+
+    private function _nama_folder($text)
+    {
+        $text = trim((string) $text);
+        $text = preg_replace('/[\\\\\/:*?"<>|]/', '-', $text);
+        $text = preg_replace('/\s+/', ' ', $text);
+        $text = preg_replace('/[^\pL\pN._ -]/u', '', $text);
+        $text = trim($text, " .");
+        return $text === '' ? 'Dokumen' : $text;
+    }
+
     // Ambil data bukti + cek user punya akses ke pokja tempat file ini berada.
     // Return object dengan properti tambahan path_full & boleh_download, atau FALSE.
     private function _ambil_bukti_terotorisasi($id_upload)
