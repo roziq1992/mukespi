@@ -134,6 +134,39 @@ class User_pokja_ep_model extends CI_Model
             ->get('users')
             ->row();
     }
+
+    // ================= PENGATURAN PENILAIAN EP =================
+
+    function ensure_settings_table()
+    {
+        if (!$this->db->table_exists('settings')) {
+            $this->db->query(
+                "CREATE TABLE IF NOT EXISTS `settings` (
+                    `nama` VARCHAR(100) NOT NULL,
+                    `nilai` VARCHAR(255) DEFAULT NULL,
+                    PRIMARY KEY (`nama`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            );
+        }
+    }
+
+    function get_setting($nama, $default = NULL)
+    {
+        $this->ensure_settings_table();
+        $row = $this->db->select('nilai')->where('nama', $nama)->get('settings')->row();
+        return $row ? (string) $row->nilai : $default;
+    }
+
+    function set_setting($nama, $nilai)
+    {
+        $this->ensure_settings_table();
+        $existing = $this->db->where('nama', $nama)->get('settings')->row();
+        $data = array('nama' => $nama, 'nilai' => (string) $nilai);
+        if ($existing) {
+            return $this->db->where('nama', $nama)->update('settings', array('nilai' => (string) $nilai));
+        }
+        return $this->db->insert('settings', $data);
+    }
 }
 /* End of file User_pokja_ep_model.php */
 /* Location: ./application/models/User_pokja_ep_model.php */

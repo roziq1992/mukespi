@@ -15,7 +15,9 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
  * User yang tidak di-set sama sekali tetap bisa membuka penilaian_ep dan
  * melihat dokumen (read-only), supaya semua orang punya gambaran progres.
  *
- * Admin (role_id = 1) dan Surveior (role_id = 3) tidak dibatasi oleh tabel ini.
+ * Admin (role_id = 1) tidak dibatasi oleh tabel ini.
+ * Surveior (role_id = 3) dapat melihat semua dokumen, tetapi penilaian
+ * hanya aktif pada Pokja yang ditugaskan dan diizinkan pengaturan global.
  */
 class User_pokja_ep extends CI_Controller
 {
@@ -62,11 +64,31 @@ class User_pokja_ep extends CI_Controller
             'pagination' => $this->pagination->create_links(),
             'total_rows' => $config['total_rows'],
             'start' => $start,
+            'surveior_can_score' => $this->User_pokja_ep_model->get_setting('penilaian_ep_surveior_can_score', '1') === '1',
+            'summary_visible' => $this->User_pokja_ep_model->get_setting('penilaian_ep_summary_visible', '1') === '1',
         );
 
         $this->load->view('template/header', $data);
         $this->load->view('user_pokja_ep/user_pokja_ep_list');
         $this->load->view('template/footer');
+    }
+
+    public function save_settings()
+    {
+        $this->User_pokja_ep_model->set_setting(
+            'penilaian_ep_surveior_can_score',
+            $this->input->post('surveior_can_score') ? '1' : '0'
+        );
+        $this->User_pokja_ep_model->set_setting(
+            'penilaian_ep_summary_visible',
+            $this->input->post('summary_visible') ? '1' : '0'
+        );
+
+        $this->session->set_flashdata(
+            'message',
+            'Pengaturan penilaian Surveior berhasil disimpan.'
+        );
+        redirect(site_url('user_pokja_ep'));
     }
 
     public function manage($id_user)

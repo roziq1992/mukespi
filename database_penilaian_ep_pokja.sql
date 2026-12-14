@@ -9,7 +9,9 @@
 --   User yang tidak ada di tabel ini: tetap bisa membuka halaman penilaian_ep
 --   dan melihat dokumen, tapi read-only (menyesuaikan permintaan).
 --
--- Admin (role_id = 1) dan Surveior (role_id = 3) tidak dibatasi tabel ini.
+-- Admin (role_id = 1) tidak dibatasi tabel ini.
+-- Surveior (role_id = 3) dapat melihat semua dokumen, tetapi penilaian
+-- hanya aktif pada Pokja yang ditugaskan dan diizinkan pengaturan global.
 --
 -- CARA PAKAI:
 --   1. Import file ini ke database mukespi.
@@ -27,6 +29,18 @@ CREATE TABLE IF NOT EXISTS `user_pokja_ep` (
   UNIQUE KEY `uq_user_pokja` (`id_user`, `id_pokja`),
   KEY `idx_id_pokja` (`id_pokja`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- Pengaturan global Penilaian EP: hak Surveior memberi skor dan tampilan Summary.
+CREATE TABLE IF NOT EXISTS `settings` (
+  `nama` VARCHAR(100) NOT NULL,
+  `nilai` VARCHAR(255) DEFAULT NULL,
+  PRIMARY KEY (`nama`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `settings` (`nama`, `nilai`) VALUES
+  ('penilaian_ep_surveior_can_score', '1'),
+  ('penilaian_ep_summary_visible', '1')
+ON DUPLICATE KEY UPDATE `nama` = VALUES(`nama`);
 
 -- ---------------------------------------------------------------------
 -- Jadwal edit master Standar & EP per Pokja.

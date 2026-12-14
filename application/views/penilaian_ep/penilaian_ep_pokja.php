@@ -370,7 +370,9 @@
                         <span>Refresh</span>
                     </button>
                     <?php if (!empty($periode)): ?>
+                        <?php if (!empty($summary_visible)): ?>
                         <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe-btn-summary">📊 Summary Internal vs Surveior</a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -404,7 +406,13 @@
 
             <?php if (!empty($is_surveior)): ?>
                 <div class="pe-surveior-banner">
-                    🧑‍💼 Anda login sebagai <strong>Surveior</strong>. Progres, persentase, dan bukti pada halaman ini mengikuti data <strong>Internal tim RS</strong>. Penilaian Surveior bersifat pembanding dan tidak mengubah persentase tersebut.
+                    🧑‍💼 Anda login sebagai <strong>Surveior</strong>.
+                    <?php if (empty($surveior_can_score)): ?>
+                        Mode saat ini: <strong>lihat dokumen saja</strong>, penilaian skor dinonaktifkan oleh admin.
+                    <?php else: ?>
+                        Hanya Pokja yang ditugaskan kepada akun Anda yang dapat dinilai. Pokja lain tetap dapat dibuka dalam mode lihat.
+                    <?php endif; ?>
+                    Tampilan Surveior menampilkan <strong>total capaian upload bukti</strong> saja; penilaian skor Internal tidak ditampilkan.
                 </div>
             <?php elseif (empty($is_admin)): ?>
                 <div class="pe-flash">
@@ -458,7 +466,7 @@
                     <div class="pe-chart-head">
                         <div>
                             <h3 class="pe-chart-title">📈 Grafik Progres Penilaian per Pokja</h3>
-                            <p class="pe-chart-sub">Persentase EP yang sudah punya bukti diupload dan yang sudah diberi skor</p>
+                            <p class="pe-chart-sub"><?php echo !empty($is_surveior) ? 'Persentase EP yang sudah memiliki bukti upload (tanpa penilaian Internal)' : 'Persentase EP yang sudah punya bukti diupload dan yang sudah diberi skor'; ?></p>
                         </div>
                         <div class="pe-chart-legend">
                             <span class="pe-lg-item"><i class="pe-lg-box pe-lg-merah"></i> Merah: &lt; 60%</span>
@@ -481,6 +489,7 @@
                         </div>
                     </div>
 
+                    <?php if (empty($is_surveior)): ?>
                     <div class="pe-chart-kartu">
                         <div class="pe-chart-kartu-head">
                             <span class="pe-chart-ikon">✅</span>
@@ -494,6 +503,7 @@
                             <canvas id="chartNilai"></canvas>
                         </div>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="pe-grid">
@@ -501,9 +511,15 @@
                         $total_ep    = intval($p->total_ep);
                         $ep_dinilai  = intval($p->ep_dinilai);
                         $persen_isi  = $total_ep > 0 ? round(($ep_dinilai / $total_ep) * 100) : 0;
+                        $ep_upload   = intval($p->ep_ada_bukti);
+                        $persen_upload = $total_ep > 0 ? round(($ep_upload / $total_ep) * 100) : 0;
                         $skor_maks   = floatval($p->total_skor_maks);
                         $persen_skor = $skor_maks > 0 ? round((floatval($p->total_skor) / $skor_maks) * 100) : 0;
                         $complete    = ($total_ep > 0 && $ep_dinilai == $total_ep);
+                        if (!empty($is_surveior)) {
+                            $persen_skor = $persen_upload;
+                            $complete = ($total_ep > 0 && $ep_upload == $total_ep);
+                        }
 
                         // Kelas warna badge persentase skor
                         $score_class = 'pe-score-low';
@@ -522,12 +538,17 @@
                         <div class="pe-pokja-nama"><?php echo html_escape($p->ket) ?></div>
                         
                         <div class="pe-progress-track">
-                            <div class="pe-progress-fill <?php echo $complete ? 'pe-complete' : '' ?>" style="width: <?php echo $persen_isi ?>%;"></div>
+                            <div class="pe-progress-fill <?php echo $complete ? 'pe-complete' : '' ?>" style="width: <?php echo !empty($is_surveior) ? $persen_upload : $persen_isi ?>%;"></div>
                         </div>
                         
                         <div class="pe-pokja-meta">
-                            <span><?php echo $ep_dinilai ?> / <?php echo $total_ep ?> EP dinilai</span>
-                            <span><?php echo $complete ? '✅ Selesai' : $persen_isi . '%' ?></span>
+                            <?php if (!empty($is_surveior)): ?>
+                                <span><?php echo $ep_upload ?> / <?php echo $total_ep ?> EP memiliki bukti upload</span>
+                                <span><?php echo $complete ? '✅ Selesai' : $persen_upload . '%' ?></span>
+                            <?php else: ?>
+                                <span><?php echo $ep_dinilai ?> / <?php echo $total_ep ?> EP dinilai</span>
+                                <span><?php echo $complete ? '✅ Selesai' : $persen_isi . '%' ?></span>
+                            <?php endif; ?>
                         </div>
                     </a>
                     <?php endforeach; ?>
@@ -702,7 +723,9 @@
                     }
 
                     opsiGrafik('chartUpload', dataUp);
+                    <?php if (empty($is_surveior)): ?>
                     opsiGrafik('chartNilai',  dataNil);
+                    <?php endif; ?>
                 })();
                 </script>
             <?php endif; ?>

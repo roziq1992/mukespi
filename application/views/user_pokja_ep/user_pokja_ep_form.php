@@ -108,10 +108,9 @@
         </div>
 
         <div class="upf-body">
-            <?php if ($user->role_id == 1 || $user->role_id == 3): ?>
+            <?php if ($user->role_id == 1): ?>
                 <div class="upf-notice">
-                    ⚡ User ini adalah <strong><?php echo $user->role_id == 1 ? 'Admin' : 'Surveior' ?></strong>
-                    dan otomatis punya akses penuh ke semua pokja.<br>
+                    ⚡ User ini adalah <strong>Admin</strong> dan otomatis punya akses penuh ke semua pokja.<br>
                     Tidak perlu diatur secara manual.
                 </div>
                 <div class="upf-actions">

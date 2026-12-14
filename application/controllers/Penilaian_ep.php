@@ -71,6 +71,24 @@ class Penilaian_ep extends CI_Controller
         return (int) $this->session->userdata('role_id') == $this->ROLE_ID_ADMIN;
     }
 
+    private function _surveior_can_score()
+    {
+        $this->load->model('User_pokja_ep_model');
+        return $this->User_pokja_ep_model->get_setting('penilaian_ep_surveior_can_score', '1') === '1';
+    }
+
+    private function _summary_visible()
+    {
+        if ($this->_is_admin()) {
+            return TRUE;
+        }
+        if ($this->_is_surveior()) {
+            return FALSE;
+        }
+        $this->load->model('User_pokja_ep_model');
+        return $this->User_pokja_ep_model->get_setting('penilaian_ep_summary_visible', '1') === '1';
+    }
+
     private function _edit_window_open($window)
     {
         if (!$window || empty($window->starts_at) || empty($window->ends_at)) {
@@ -82,7 +100,8 @@ class Penilaian_ep extends CI_Controller
     }
 
     // ================= AKSES PER POKJA =================
-    // Admin & Surveior: akses penuh ke semua pokja.
+    // Admin: akses penuh ke semua pokja.
+    // Surveior: dapat membuka semua dokumen, tetapi hanya menilai Pokja yang ditugaskan.
     // User lain: akses diatur lewat tabel user_pokja_ep.
     //   - is_penilai = 1  -> boleh menilai skor + upload/hapus bukti + download
     //   - is_penilai = 0  -> hanya boleh membuka dokumen (tidak bisa download)
@@ -92,7 +111,12 @@ class Penilaian_ep extends CI_Controller
     private function _pokja_penilai_saya()
     {
         if ($this->_is_admin() || $this->_is_surveior()) {
-            return NULL; // NULL = semua pokja
+            if ($this->_is_admin()) {
+                return NULL; // admin = semua pokja
+            }
+            if (!$this->_surveior_can_score()) {
+                return array(); // surveior mode lihat dokumen
+            }
         }
         return $this->User_pokja_ep_model->get_penilai_pokja_ids_by_user(
             (int) $this->session->userdata('id')
@@ -248,6 +272,8 @@ class Penilaian_ep extends CI_Controller
             'grafik_data'     => $this->_siapkan_data_grafik($periode, 'internal'),
             'is_surveior'     => $this->_is_surveior(),
             'is_admin'        => $this->_is_admin(),
+            'summary_visible' => $this->_summary_visible(),
+            'surveior_can_score' => $this->_surveior_can_score(),
             'jml_pokja_nilai' => $jml_nilai,
             'jml_pokja_akses' => $jml_akses,
         );
@@ -295,9 +321,11 @@ class Penilaian_ep extends CI_Controller
             'master_edit_window' => $master_edit_window,
             'boleh_kelola_master' => $boleh_kelola_master,
             'jenis_saya'      => $this->_jenis_penilaian_saya(),
-            'track_tampil'    => $this->_is_surveior() ? 'internal' : $this->_jenis_penilaian_saya(),
+            'track_tampil'    => $this->_is_surveior() ? 'surveior' : $this->_jenis_penilaian_saya(),
             'is_surveior'     => $this->_is_surveior(),
             'is_admin'        => $this->_is_admin(),
+            'summary_visible' => $this->_summary_visible(),
+            'surveior_can_score' => $this->_surveior_can_score(),
             'boleh_nilai'     => $boleh_nilai,
             'boleh_akses'     => TRUE,
             'boleh_download'  => $this->_boleh_download_pokja($id_pokja),
@@ -372,6 +400,12 @@ class Penilaian_ep extends CI_Controller
     // rekap perbandingan skor Internal vs Surveior per pokja
     public function summary()
     {
+        if (!$this->_summary_visible()) {
+            $this->session->set_flashdata('message', '<div class="alert alert-warning" role="alert">Menu Summary Internal vs Surveior sedang disembunyikan oleh admin.</div>');
+            redirect(site_url('penilaian_ep'));
+            return;
+        }
+
         $periode = $this->_active_periode();
 
         $data = array(
@@ -759,16 +793,21 @@ class Penilaian_ep extends CI_Controller
         );
         $nilai_saya = $jenis_saya === 'surveior' ? $surveior : $internal;
 
-        echo json_encode(array(
+        $response = array(
             'status' => TRUE,
             'jenis_saya' => $jenis_saya,
             'skor_saya' => $nilai_saya ? $nilai_saya->skor : NULL,
             'keterangan_saya' => $nilai_saya ? $nilai_saya->keterangan : '',
-            'skor_internal' => $internal ? $internal->skor : NULL,
-            'keterangan_internal' => $internal ? $internal->keterangan : '',
+            'skor_internal' => NULL,
+            'keterangan_internal' => '',
             'skor_surveior' => $surveior ? $surveior->skor : NULL,
             'keterangan_surveior' => $surveior ? $surveior->keterangan : '',
-        ));
+        );
+        if (!$this->_is_surveior()) {
+            $response['skor_internal'] = $internal ? $internal->skor : NULL;
+            $response['keterangan_internal'] = $internal ? $internal->keterangan : '';
+        }
+        echo json_encode($response);
     }
 
     public function save_skor()

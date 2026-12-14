@@ -144,8 +144,23 @@
                 <strong>Penilai</strong> = boleh isi skor, upload bukti, hapus bukti, dan download dokumen.
                 <strong>Lihat saja</strong> = hanya boleh membuka dokumen di browser (tanpa download, tanpa menilai).
                 User yang tidak di-set tetap bisa melihat halaman penilaian_ep dalam mode baca saja.
-                Admin dan Surveior otomatis punya akses penuh ke semua pokja.
+                Admin punya akses penuh. Surveior hanya bisa menilai Pokja yang ditugaskan dan dapat disetel ke mode lihat dokumen.
             </div>
+
+            <form action="<?php echo site_url('user_pokja_ep/save_settings'); ?>" method="post"
+                  style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 18px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+                <label style="margin:0;font-weight:700;">
+                    <input type="checkbox" name="surveior_can_score" value="1" <?php echo !empty($surveior_can_score) ? 'checked' : ''; ?>>
+                    Surveior boleh memberi skor
+                </label>
+                <label style="margin:0;font-weight:700;">
+                    <input type="checkbox" name="summary_visible" value="1" <?php echo !empty($summary_visible) ? 'checked' : ''; ?>>
+                    Tampilkan menu Summary Internal vs Surveior
+                </label>
+                <button type="submit" class="up-search-reset" style="border:0;background:#4f46e5;color:#fff;padding:8px 14px;border-radius:8px;">
+                    Simpan Pengaturan
+                </button>
+            </form>
 
             <div class="up-toolbar">
                 <form action="<?php echo site_url('user_pokja_ep/index'); ?>" method="get" style="display:flex; align-items:center;">
@@ -203,9 +218,9 @@
                                     </span>
                                 </td>
                                 <td data-label="Pokja yang Diakses">
-                                    <?php if ($is_admin || $u->role_id == 3): ?>
+                                    <?php if ($is_admin): ?>
                                         <span class="up-pokja-empty">
-                                            <?php echo $is_admin ? 'Semua pokja (Admin)' : 'Semua pokja (Surveior)' ?>
+                                            Semua pokja (Admin)
                                         </span>
                                     <?php elseif (count($u->pokja) == 0): ?>
                                         <span class="up-pokja-empty">Baca saja semua pokja</span>

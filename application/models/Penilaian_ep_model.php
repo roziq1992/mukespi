@@ -62,12 +62,14 @@ class Penilaian_ep_model extends CI_Model
                 COUNT(DISTINCT ep.id_ep) AS total_ep,
                 COUNT(DISTINCT pn.id_ep) AS ep_dinilai,
                 COALESCE(SUM(pn.skor), 0) AS total_skor,
-                COALESCE(SUM(ep.skor_maks), 0) AS total_skor_maks
+                COALESCE(SUM(ep.skor_maks), 0) AS total_skor_maks,
+                COUNT(DISTINCT CASE WHEN ub.id_upload IS NOT NULL THEN ep.id_ep END) AS ep_ada_bukti
             ", FALSE);
         $this->db->from('pokja');
         $this->db->join('standar', 'standar.bab = pokja.bab');
         $this->db->join('elemen_penilaian ep', "ep.id_standar = standar.id_standar AND ep.tdd = 'N' AND ep.active = 'Y' AND standar.active = 'Y'");
         $this->db->join('penilaian_ep pn', "pn.id_ep = ep.id_ep AND pn.id_periode = " . intval($id_periode) . " AND pn.jenis_penilaian = " . $this->db->escape($jenis_penilaian), 'left');
+        $this->db->join('upload_bukti_ep ub', 'ub.id_penilaian = pn.id_penilaian', 'left');
         $this->db->where('pokja.active', 'Y');
         $this->db->group_by('pokja.id, pokja.bab, pokja.ket');
         $this->db->order_by('pokja.id', 'ASC');

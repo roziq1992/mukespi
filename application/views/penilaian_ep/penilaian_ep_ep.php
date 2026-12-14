@@ -757,17 +757,21 @@
                         <span class="pe2-refresh-icon" aria-hidden="true">↻</span>
                         <span>Refresh</span>
                     </button>
+                    <?php if (!empty($summary_visible)): ?>
                     <a href="<?php echo site_url('penilaian_ep/summary') ?>" class="pe2-btn-summary">📊 Summary</a>
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="pe2-stats">
                 <span class="pe2-stat-chip">📅 <?php echo $periode->nama_periode ?></span>
                 <span class="pe2-stat-chip" id="statTotalEp">📋 <?php echo count($ep_list) ?> EP</span>
+                <?php if (empty($is_surveior)): ?>
                 <span class="pe2-stat-chip" id="statDinilai">
                     ✅ <?php echo count(array_filter($ep_list, function($e) use ($jenis_saya) {
                         return $e->skor_internal !== NULL;
                     })) ?> sudah dinilai (Internal)
                 </span>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -781,7 +785,15 @@
 
             <?php if (!empty($is_surveior)): ?>
                 <div class="pe2-surveior-banner">
-                    🧑‍💼 Anda mengisi skor sebagai <strong>Surveior</strong> — terpisah dari skor tim internal. Jumlah bukti dan status progres yang ditampilkan mengikuti data <strong>Internal tim RS</strong>.
+                    🧑‍💼 Anda login sebagai <strong>Surveior</strong>.
+                    <?php if (empty($surveior_can_score)): ?>
+                        Mode saat ini: <strong>lihat dokumen saja</strong>, penilaian skor dinonaktifkan oleh admin.
+                    <?php elseif (empty($boleh_nilai)): ?>
+                        Pokja ini belum ditugaskan sebagai penilaian kepada akun Anda. Halaman tetap dapat dibuka untuk melihat dokumen.
+                    <?php else: ?>
+                        Anda mengisi skor sebagai <strong>Surveior</strong> — terpisah dari skor tim internal.
+                    <?php endif; ?>
+                    Halaman ini menampilkan <strong>total capaian upload bukti</strong> dan tidak menampilkan penilaian skor Internal.
                 </div>
             <?php endif; ?>
 
@@ -945,7 +957,7 @@
                     // teks yang dipakai kolom pencarian
                     $teks_cari = trim('EP ' . $no_tampil_huruf . ' EP ' . $no_tampil . ' ' . $ep->no_ep . ' ' . $ep->isi_ep . ' ' . $grup['no_standar'] . ' ' . $grup['isi_standar']);
                 ?>
-                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-dinilai-internal="<?php echo $ep->skor_internal !== NULL ? 1 : 0 ?>" data-search="<?php echo html_escape($teks_cari) ?>">
+                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-dinilai-internal="<?php echo (!empty($is_surveior) ? 0 : ($ep->skor_internal !== NULL ? 1 : 0)) ?>" data-search="<?php echo html_escape($teks_cari) ?>">
                     <div class="pe2-ep-top">
                         <div>
                             <div class="pe2-ep-label-row">
@@ -1003,6 +1015,7 @@
 
                     <textarea class="pe2-keterangan" placeholder="Catatan / keterangan (opsional)" <?php echo empty($boleh_nilai) ? 'readonly' : '' ?>><?php echo html_escape($keterangan_saya); ?></textarea>
 
+                    <?php if (empty($is_surveior)): ?>
                    <div class="pe2-banding-box" data-skor-lain="<?php echo ($skor_lain !== NULL) ? intval($skor_lain) : '' ?>">
     <span class="pe2-banding-label"><?php echo $label_lain ?>:</span>
                         <?php if ($skor_lain !== NULL): ?>
@@ -1014,6 +1027,7 @@
                             <span class="pe2-belum-dinilai-track">Belum dinilai</span>
                         <?php endif; ?>
                     </div>
+                    <?php endif; ?>
 
                     <div class="pe2-ep-actions">
                         <?php if (!empty($boleh_nilai)): ?>
