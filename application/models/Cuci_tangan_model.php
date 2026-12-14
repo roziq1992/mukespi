@@ -107,6 +107,80 @@ class Cuci_tangan_model extends CI_Model
         return $this->db->trans_status() ? count($rows) : 0;
     }
 
+    function get_years()
+    {
+        $this->db->select("DISTINCT YEAR(tanggal) AS tahun", FALSE)
+            ->where('tanggal IS NOT NULL', NULL, FALSE)
+            ->order_by('tahun', 'DESC');
+        $rows = $this->db->get($this->table)->result();
+
+        $years = array();
+        foreach ($rows as $row) {
+            $year = (int) $row->tahun;
+            if ($year > 0) {
+                $years[] = $year;
+            }
+        }
+        return $years;
+    }
+
+    function copy_year($source_year, $target_year)
+    {
+        $source_year = (int) $source_year;
+        $target_year = (int) $target_year;
+        if ($source_year < 1900 || $target_year < 1900 || $source_year === $target_year) {
+            return array('inserted' => 0, 'skipped' => 0);
+        }
+
+        $this->db->select('nm, profesi, unit, kesempatan, cucitangan, ketcuci, tanggal, moment')
+            ->where('YEAR(tanggal) =', $source_year, FALSE);
+        $source_rows = $this->db->get($this->table)->result_array();
+
+        $inserted = 0;
+        $skipped = 0;
+
+        $this->db->trans_start();
+        foreach ($source_rows as $row) {
+            $source_date = DateTime::createFromFormat('!Y-m-d', $row['tanggal']);
+            if (!$source_date) {
+                $skipped++;
+                continue;
+            }
+
+            $month = (int) $source_date->format('n');
+            $day = (int) $source_date->format('j');
+            $last_day = (int) date('t', strtotime(sprintf('%04d-%02d-01', $target_year, $month)));
+            $row['tanggal'] = sprintf('%04d-%02d-%02d', $target_year, $month, min($day, $last_day));
+
+            $exists = $this->db->where('nm', $row['nm'])
+                ->where('profesi', $row['profesi'])
+                ->where('unit', $row['unit'])
+                ->where('kesempatan', $row['kesempatan'])
+                ->where('cucitangan', $row['cucitangan'])
+                ->where('ketcuci', $row['ketcuci'])
+                ->where('tanggal', $row['tanggal'])
+                ->where('moment', $row['moment'])
+                ->limit(1)
+                ->get($this->table)
+                ->row();
+
+            if ($exists) {
+                $skipped++;
+                continue;
+            }
+
+            $this->db->insert($this->table, $row);
+            $inserted++;
+        }
+        $this->db->trans_complete();
+
+        if (!$this->db->trans_status()) {
+            return array('inserted' => 0, 'skipped' => count($source_rows), 'error' => TRUE);
+        }
+
+        return array('inserted' => $inserted, 'skipped' => $skipped, 'error' => FALSE);
+    }
+
     // update data
     function update($id, $data)
     {

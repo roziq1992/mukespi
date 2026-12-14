@@ -42,6 +42,7 @@ class Cuci_tangan extends CI_Controller
             'start' => $start,
             'unit2' => $this->Cuci_tangan_model->unit(),
             'moment2' => $this->Cuci_tangan_model->moment(),
+            'year2' => $this->Cuci_tangan_model->get_years(),
         );
         $this->load->view('template/header',$data);
         $this->load->view('cuci_tangan/cuci_tangan_list');
@@ -177,6 +178,32 @@ class Cuci_tangan extends CI_Controller
         } else {
             $this->session->set_flashdata('message', 'Data cuci tangan rentang tanggal gagal disimpan.');
         }
+        redirect(site_url('cuci_tangan'));
+    }
+
+    public function copy_year_action()
+    {
+        $source_year = (int) $this->input->post('source_year', TRUE);
+        $target_year = (int) $this->input->post('target_year', TRUE);
+
+        if ($source_year < 1900 || $target_year < 1900 || $source_year === $target_year) {
+            $this->session->set_flashdata('message', 'Tahun sumber dan tahun tujuan tidak valid atau sama.');
+            redirect(site_url('cuci_tangan'));
+            return;
+        }
+
+        $result = $this->Cuci_tangan_model->copy_year($source_year, $target_year);
+        if (!empty($result['error'])) {
+            $this->session->set_flashdata('message', 'Penyalinan data audit cuci tangan gagal. Silakan coba lagi.');
+        } else {
+            $pesan = $result['inserted'] . ' record berhasil disalin dari tahun ' .
+                $source_year . ' ke tahun ' . $target_year . '.';
+            if (!empty($result['skipped'])) {
+                $pesan .= ' ' . $result['skipped'] . ' record dilewati karena kosong atau sudah ada.';
+            }
+            $this->session->set_flashdata('message', $pesan);
+        }
+
         redirect(site_url('cuci_tangan'));
     }
 

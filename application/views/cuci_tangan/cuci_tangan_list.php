@@ -380,6 +380,54 @@
 			</div>
 		</div>
 
+		<div class="modal fade" id="ctCopyYearModal" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered" role="document">
+				<form method="post" action="<?php echo site_url('cuci_tangan/copy_year_action'); ?>"
+					  class="modal-content border-0 shadow-lg" style="border-radius:14px; overflow:hidden;"
+					  onsubmit="return confirm('Salin seluruh record audit cuci tangan dari tahun sumber ke tahun tujuan?');">
+					<div class="modal-header" style="background:#1E293B; color:#fff;">
+						<h5 class="modal-title font-weight-bold" style="font-size:1rem;">
+							<i class="fa fa-copy mr-2"></i>Copy Data Audit per Tahun
+						</h5>
+						<button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+							<span aria-hidden="true">&times;</span>
+						</button>
+					</div>
+					<div class="modal-body" style="font-size:14px;">
+						<p class="text-muted mb-3">
+							Semua record tahun sumber akan disalin ke tahun tujuan. Bulan dan tanggal dipertahankan.
+							Record yang sudah sama tidak akan disalin ulang.
+						</p>
+						<div class="form-row">
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_source_year">Tahun Sumber</label>
+								<select name="source_year" id="ct_source_year" class="form-control" required>
+									<option value="">Pilih tahun</option>
+									<?php foreach ($year2 as $year): ?>
+										<option value="<?php echo (int) $year ?>"><?php echo (int) $year ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+							<div class="form-group col-md-6">
+								<label class="font-weight-bold" for="ct_target_year">Tahun Tujuan</label>
+								<input type="number" name="target_year" id="ct_target_year" class="form-control"
+									   min="1900" max="2100" value="2025" required>
+							</div>
+						</div>
+						<div class="alert alert-warning mb-0" style="font-size:12.5px;">
+							Tanggal 29 Februari akan disesuaikan menjadi 28 Februari jika tahun tujuan bukan tahun kabisat.
+						</div>
+					</div>
+					<div class="modal-footer justify-content-between">
+						<button type="button" class="btn btn-secondary px-3" data-dismiss="modal">Batal</button>
+						<button type="submit" class="btn px-4 font-weight-bold" style="background:#2563EB; color:#fff;">
+							<i class="fa fa-copy mr-1"></i> Copy Data
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
 		<script>
 		(function () {
 			if (!window.jQuery) return;
@@ -392,6 +440,23 @@
 					return false;
 				}
 			});
+			$('#ctCopyYearModal form').on('submit', function () {
+				var sumber = parseInt($('#ct_source_year').val(), 10);
+				var tujuan = parseInt($('#ct_target_year').val(), 10);
+				if (!sumber) {
+					alert('Pilih tahun sumber terlebih dahulu.');
+					return false;
+				}
+				if (!tujuan) {
+					alert('Isi tahun tujuan terlebih dahulu.');
+					return false;
+				}
+				if (sumber === tujuan) {
+					alert('Tahun sumber dan tahun tujuan tidak boleh sama.');
+					return false;
+				}
+				return true;
+			});
 		})();
 		</script>
 
@@ -399,9 +464,10 @@
 		<div class="ct-body">
 			
 			<!-- Flash Notification -->
-			<?php if ($this->session->userdata('message')): ?>
+			<?php $ct_flash = $this->session->flashdata('message'); ?>
+			<?php if ($ct_flash): ?>
 				<div class="alert alert-info alert-dismissible fade show mb-3" role="alert" style="border-radius: 10px; font-size: 13.5px;">
-					<?php echo $this->session->userdata('message'); ?>
+					<?php echo html_escape($ct_flash); ?>
 				</div>
 			<?php endif; ?>
 
@@ -411,6 +477,9 @@
 					<?php echo anchor(site_url('cuci_tangan/create'), '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah Data', 'class="btn-ct-primary"'); ?>
 					<button type="button" class="btn-ct-primary" data-toggle="modal" data-target="#ctRangeModal">
 						<i class="fa fa-calendar"></i> Input Rentang Tanggal
+					</button>
+					<button type="button" class="btn-ct-primary" data-toggle="modal" data-target="#ctCopyYearModal" style="background:linear-gradient(135deg,#2563EB,#1D4ED8);">
+						<i class="fa fa-copy"></i> Copy Data per Tahun
 					</button>
 					<?php echo anchor(site_url('cuci_tangan/excel'), '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Export Excel', 'class="btn-ct-excel"'); ?>
 				</div>
