@@ -869,7 +869,7 @@
                         <button type="button" class="pe2-search-clear" id="peSearchClear" title="Bersihkan pencarian">&times;</button>
                     </div>
                     <div class="pe2-search-row">
-                        <?php if (!empty($boleh_nilai)): ?>
+                        <?php if (!empty($boleh_nilai) && empty($is_surveior)): ?>
                         <button type="button" class="pe2-chip-btn" id="peFilterBelum">⏳ Belum Dinilai (<?php echo $jml_belum_saya ?>)</button>
                         <?php endif; ?>
                         <button type="button" class="pe2-chip-btn" id="peExpandAll">▼ Buka Semua Standar</button>
@@ -911,7 +911,11 @@
                             <button type="button" class="pe2-standar-more" onclick="peBukaModalStandar(event, this)">Selengkapnya…</button>
                         </span>
                         <span class="pe2-standar-count <?php echo $sudah_grup === $total_grup ? 'selesai' : '' ?>">
+                            <?php if (empty($is_surveior)): ?>
                             <?php echo $sudah_grup ?>/<?php echo $total_grup ?> Dinilai
+                            <?php else: ?>
+                            <?php echo $total_grup ?> EP
+                            <?php endif; ?>
                         </span>
                     </div>
 
@@ -925,7 +929,9 @@
                             </a>
                         </div>
                     <?php endif; ?>
+                    <?php if (empty($is_surveior)): ?>
                     <div class="pe2-standar-bar"><span style="width: <?php echo $persen_grup ?>%"></span></div>
+                    <?php endif; ?>
                     <div class="pe2-standar-body">
                 <?php if (empty($ep_grup)): ?>
                     <div class="pe2-empty-file">Belum ada EP pada standar ini.</div>
@@ -989,15 +995,19 @@
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
+                            <?php if (empty($is_surveior)): ?>
                             <div class="pe2-ep-maks">Skor maksimal: <?php echo $skor_maks ?></div>
+                            <?php endif; ?>
                         </div>
+                        <?php if (empty($is_surveior)): ?>
                         <span class="pe2-status-badge <?php echo $sudah_dinilai ? 'pe2-status-sudah' : 'pe2-status-belum' ?>" id="status-badge-<?php echo $ep->id_ep ?>">
                             <?php echo $sudah_dinilai ? 'Sudah Dinilai' : 'Belum Dinilai' ?>
                         </span>
+                        <?php endif; ?>
                     </div>
 
-                    <div class="pe2-track-label"><?php echo $jenis_saya === 'surveior' ? 'Skor Anda (Surveior)' : 'Skor Anda (Internal)' ?></div>
-
+                    <?php if (empty($is_surveior)): ?>
+                    <div class="pe2-track-label">Skor Anda (Internal)</div>
                     <div class="pe2-skor-pills <?php echo empty($boleh_nilai) ? 'pe2-disabled' : '' ?>">
                         <div class="pe2-skor-pill pe2-pill-0">
                             <input type="radio" name="skor_<?php echo $ep->id_ep ?>" id="skor_<?php echo $ep->id_ep ?>_0" value="0" <?php echo empty($boleh_nilai) ? 'disabled' : '' ?> <?php echo ($sudah_dinilai && intval($skor_saya) === 0) ? 'checked' : '' ?>>
@@ -1012,8 +1022,8 @@
                             <label for="skor_<?php echo $ep->id_ep ?>_full">Terpenuhi Penuh (<?php echo $skor_maks ?>)</label>
                         </div>
                     </div>
-
                     <textarea class="pe2-keterangan" placeholder="Catatan / keterangan (opsional)" <?php echo empty($boleh_nilai) ? 'readonly' : '' ?>><?php echo html_escape($keterangan_saya); ?></textarea>
+                    <?php endif; ?>
 
                     <?php if (empty($is_surveior)): ?>
                    <div class="pe2-banding-box" data-skor-lain="<?php echo ($skor_lain !== NULL) ? intval($skor_lain) : '' ?>">
@@ -1030,21 +1040,25 @@
                     <?php endif; ?>
 
                     <div class="pe2-ep-actions">
-                        <?php if (!empty($boleh_nilai)): ?>
+                        <?php if (!empty($boleh_nilai) && empty($is_surveior)): ?>
                         <div class="pe2-save-area">
                             <button type="button" class="pe2-btn-simpan" onclick="peSimpanSkor(<?php echo $ep->id_ep ?>)">💾 Simpan Skor</button>
+                            <?php if (empty($is_surveior)): ?>
                             <button type="button" class="pe2-btn-refresh-catatan" onclick="peRefreshCatatan(<?php echo $ep->id_ep ?>)">
                                 <span class="pe2-refresh-catatan-icon">↻</span>
                                 <span>Refresh Catatan</span>
                             </button>
+                            <?php endif; ?>
                             <span class="pe2-save-tick" id="tick-<?php echo $ep->id_ep ?>">✔ Tersimpan</span>
                         </div>
                         <?php else: ?>
                         <div class="pe2-save-area">
+                            <?php if (empty($is_surveior)): ?>
                             <button type="button" class="pe2-btn-refresh-catatan" onclick="peRefreshCatatan(<?php echo $ep->id_ep ?>)">
                                 <span class="pe2-refresh-catatan-icon">↻</span>
                                 <span>Refresh Catatan</span>
                             </button>
+                            <?php endif; ?>
                         </div>
                         <?php endif; ?>
                         <div class="pe2-ep-action-right">
@@ -1119,7 +1133,9 @@
                         <ul id="modalDokObs" class="pe2-dok-list"></ul>
                     </div>
 
+                    <?php if (empty($is_surveior)): ?>
                     <div id="modalDokCatatan" class="pe2-dok-catatan" style="display:none;"></div>
+                    <?php endif; ?>
                     <div id="modalDokSource" class="pe2-dok-source mt-2"></div>
                 </div>
             </div>
@@ -1153,9 +1169,11 @@
                 </label>
                 <div class="pe2-selected-files" id="peSelectedFiles"></div>
 
+                <?php if (empty($is_surveior)): ?>
                 <div class="form-group">
                     <input type="text" class="form-control" id="peKeteranganBukti" placeholder="Keterangan file (opsional)" style="font-size:0.85rem;">
                 </div>
+                <?php endif; ?>
 
                 <button type="button" class="btn btn-primary btn-block" id="peBtnUpload" onclick="peUploadBukti()" style="background:#6a3fa0; border:none;">Upload File</button>
 

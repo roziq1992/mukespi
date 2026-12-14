@@ -797,15 +797,17 @@ class Penilaian_ep extends CI_Controller
             'status' => TRUE,
             'jenis_saya' => $jenis_saya,
             'skor_saya' => $nilai_saya ? $nilai_saya->skor : NULL,
-            'keterangan_saya' => $nilai_saya ? $nilai_saya->keterangan : '',
+            'keterangan_saya' => '',
             'skor_internal' => NULL,
             'keterangan_internal' => '',
             'skor_surveior' => $surveior ? $surveior->skor : NULL,
-            'keterangan_surveior' => $surveior ? $surveior->keterangan : '',
+            'keterangan_surveior' => '',
         );
         if (!$this->_is_surveior()) {
+            $response['keterangan_saya'] = $nilai_saya ? $nilai_saya->keterangan : '';
             $response['skor_internal'] = $internal ? $internal->skor : NULL;
             $response['keterangan_internal'] = $internal ? $internal->keterangan : '';
+            $response['keterangan_surveior'] = $surveior ? $surveior->keterangan : '';
         }
         echo json_encode($response);
     }
@@ -822,7 +824,9 @@ class Penilaian_ep extends CI_Controller
 
         $id_ep      = intval($this->input->post('id_ep', TRUE));
         $skor       = $this->input->post('skor', TRUE);
-        $keterangan = $this->input->post('keterangan', TRUE);
+        $keterangan = $this->_is_surveior()
+            ? NULL
+            : $this->input->post('keterangan', TRUE);
         $jenis      = $this->_jenis_penilaian_saya(); // selalu diambil dari role login, BUKAN dari input
 
         if (!$id_ep) {
@@ -899,7 +903,7 @@ class Penilaian_ep extends CI_Controller
                                              : NULL,
                     'boleh_download'  => $boleh_download,
                     'boleh_nilai'     => $boleh_nilai,
-                    'keterangan'      => $f->keterangan,
+                    'keterangan'      => $this->_is_surveior() ? '' : $f->keterangan,
                     'uploaded_by'     => $f->uploaded_by,
                     'uploaded_at'     => $f->uploaded_at,
                     'jenis_penilaian' => $jenis,
@@ -1025,7 +1029,9 @@ class Penilaian_ep extends CI_Controller
         }
 
         $id_ep      = intval($this->input->post('id_ep', TRUE));
-        $keterangan = $this->input->post('keterangan', TRUE);
+        $keterangan = $this->_is_surveior()
+            ? NULL
+            : $this->input->post('keterangan', TRUE);
         $jenis      = $this->_jenis_penilaian_saya();
 
         if (!$id_ep) {

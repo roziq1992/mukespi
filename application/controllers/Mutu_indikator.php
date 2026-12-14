@@ -288,7 +288,7 @@ class Mutu_indikator extends CI_Controller
         $this->form_validation->set_rules('tanggal_validasi', 'Tanggal Validasi', 'trim|required');
         $this->form_validation->set_rules('num', 'Total Numerator', 'trim|required|numeric');
         $this->form_validation->set_rules('demu', 'Total Denumerator', 'trim|required|numeric');
-        $this->form_validation->set_rules('nilai_validasi', 'Nilai Validasi', 'trim|required|numeric');
+        $this->form_validation->set_rules('nilai_validasi', 'Nilai Validator (Num+Denum)', 'trim|required|numeric');
         $this->form_validation->set_error_delimiters('<span class="text-danger">', '</span>');
 
         if ($this->form_validation->run() == FALSE) {

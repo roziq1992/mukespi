@@ -648,7 +648,7 @@ $tanggal = date("Y-m-d");
 						<th class="col-no">No</th>
 						<th>Periode</th>
 						<th>Num PIC / Demu PIC</th>
-						<th>Nilai Validasi</th>
+						<th>Nilai Validator (Num+Denum)</th>
 						<th>Nilai Capaian</th>
 						<th>Status</th>
 						<th>Validator</th>
@@ -670,7 +670,7 @@ $tanggal = date("Y-m-d");
 						?>
 						<td data-label="Periode" class="txt-mono"><?php echo $v->tanggal_awal ?> &rarr; <?php echo $v->tanggal_akhir ?></td>
 						<td data-label="Num PIC / Demu PIC"><?php echo $v->num ?> / <?php echo $v->demu ?></td>
-						<td data-label="Nilai Validasi"><?php echo $v->nilai_validasi ?></td>
+						<td data-label="Nilai Validator (Num+Denum)"><?php echo $v->nilai_validasi ?></td>
 						<td data-label="Nilai Capaian"><?php echo $v_capaian ?></td>
 						<td data-label="Status"><span class="badge-capaian <?php echo $v_class ?>"><span class="dot"></span><?php echo $v_valid ? 'Valid' : 'Tidak Valid' ?></span></td>
 						<td data-label="Validator"><?php echo html_escape($v->nama_validator ?: '-') ?></td>
@@ -801,12 +801,12 @@ $tanggal = date("Y-m-d");
 					<input type="hidden" name="demu" id="val_demu">
 				</div>
 				<div class="form-group">
-					<label class="font-weight-bold">Nilai Validasi (Standar)</label>
+					<label class="font-weight-bold">Nilai Validator (Num+Denum)</label>
 					<input type="number" step="any" name="nilai_validasi" id="val_nilai_validasi" class="form-control" placeholder="0" required>
 					<small class="text-muted">Acuan standar validasi. Data mutu dinyatakan VALID bila nilai capaian &ge; nilai validasi.</small>
 				</div>
 				<div class="form-group">
-					<label class="font-weight-bold">Hasil Validasi (Nilai Validasi / (Num PIC + Demu PIC) &times; 100)</label>
+					<label class="font-weight-bold">Hasil Validasi (Nilai Validator / (Num+Denum) &times; 100)</label>
 					<div class="input-group">
 						<input type="text" id="val_capaian" class="form-control font-weight-bold" value="0" readonly>
 						<div class="input-group-append">
@@ -897,7 +897,7 @@ $tanggal = date("Y-m-d");
 			} else {
 				$box.removeClass('vs-valid vs-invalid').addClass('vs-wait show').html(
 					'<div class="vs-title"><i class="fa fa-info-circle"></i> Menunggu isian</div>' +
-					'<div>Isi <b>Nilai Validasi (Standar)</b> untuk melihat hasil validasi.</div>'
+					'<div>Isi <b>Nilai Validator (Num+Denum)</b> untuk melihat hasil validasi.</div>'
 				);
 			}
 		}

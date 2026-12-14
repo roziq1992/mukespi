@@ -257,10 +257,10 @@
 		<div class="sum-item sum-accent">
 			<div class="sum-label">Nilai Capaian</div>
 			<div class="sum-value"><?php echo $capaian ?>%</div>
-			<div class="sum-sub">Nilai Validasi / (Total Num PIC + Total Demu PIC) &times; 100</div>
+			<div class="sum-sub">Nilai Validator / (Num+Denum) &times; 100</div>
 		</div>
 		<div class="sum-item sum-gold">
-			<div class="sum-label">Nilai Validasi (Standar)</div>
+			<div class="sum-label">Nilai Validator (Num+Denum)</div>
 			<div class="sum-value"><?php echo ($std_validasi !== NULL) ? $std_validasi : '-' ?></div>
 			<div class="sum-sub">
 				<?php if ($std_validasi === NULL): ?>
