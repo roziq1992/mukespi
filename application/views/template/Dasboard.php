@@ -5,8 +5,8 @@
                                     $cucitangan = isset($summary['N']) ? (int) $summary['N'] : 0;
                                     $tidakcucitangan = isset($summary['D']) ? (int) $summary['D'] : 0;
                                     $jml = isset($summary['jml']) ? (int) $summary['jml'] : 0;
-                                    $persenN=@(($cucitangan/$jml)*100);
-                                    $persenD=@(($tidakcucitangan/$jml)*100);
+                                    $persenN = $jml > 0 ? (($cucitangan/$jml)*100) : 0;
+                                    $persenD = $jml > 0 ? (($tidakcucitangan/$jml)*100) : 0;
                                     
                                    
                                     
@@ -18,6 +18,13 @@
           <div class="d-sm-flex align-items-center justify-content-between mb-4">
             <h1 class="h3 mb-0 text-gray-800">Grafik Cuci Tangan</h1>
           </div>
+
+          <?php if ($jml <= 0): ?>
+          <div class="alert alert-warning shadow-sm mb-4" role="alert" style="border-radius:10px;">
+            <strong><i class="fas fa-info-circle mr-1"></i>Data tidak ditemukan.</strong>
+            Tidak ada audit cuci tangan untuk kombinasi filter tahun, bulan, unit, moment, atau profesi yang dipilih.
+          </div>
+          <?php endif; ?>
 
           <!-- Content Row -->
           <div class="row">
@@ -35,7 +42,6 @@
                       <i class="far fa-calendar-check fa-2x text-gray-300"></i>
                     </div>
                   </div>
-                </div>
               </div>
             </div>
 
@@ -170,7 +176,6 @@
             </div>
           </div>
          </form>
-        </div>
 
           <div class="row">
 
@@ -195,9 +200,17 @@
                 </div>
                 <!-- Card Body -->
                 <div class="card-body">
+                  <?php if ($jml <= 0): ?>
+                  <div class="text-center text-muted py-5">
+                    <i class="fas fa-chart-line fa-3x mb-3 text-gray-300"></i>
+                    <div class="font-weight-bold">Grafik belum dapat ditampilkan</div>
+                    <small>Belum ada data pada filter yang dipilih.</small>
+                  </div>
+                  <?php else: ?>
                   <div class="chart-area">
                     <canvas id="myAreaChart"></canvas>
                   </div>
+                  <?php endif; ?>
                 </div>
               </div>
             </div>
@@ -206,6 +219,6 @@
          
           </div>
         
-        
+        </div>
         
  

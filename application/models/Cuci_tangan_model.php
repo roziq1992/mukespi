@@ -178,6 +178,11 @@ class Cuci_tangan_model extends CI_Model
                 $years[] = $year;
             }
         }
+        $current_year = (int) date('Y');
+        if (!in_array($current_year, $years, TRUE)) {
+            $years[] = $current_year;
+        }
+        rsort($years);
         return $years;
     }
 
