@@ -1031,7 +1031,7 @@ class Penilaian_ep extends CI_Controller
             }
 
             $no_ep = ($file->no_urut !== NULL) ? (int) $file->no_urut : (int) $file->no_ep;
-            $ep_folder = $this->_nama_folder('EP ' . pe_nomer_ep_huruf($no_ep));
+            $ep_folder = $this->_nama_folder('EP ' . $this->_nomor_ep_huruf($no_ep));
             $track = strtolower((string) $file->jenis_penilaian) === 'surveior' ? 'Surveior' : 'Internal';
             $nama_asli = basename((string) $file->nama_file);
             $ext = pathinfo($nama_asli, PATHINFO_EXTENSION);
@@ -1074,6 +1074,9 @@ class Penilaian_ep extends CI_Controller
             '_Standar_' . $this->_nama_folder($standar->no_standar) .
             '_Periode_' . $this->_nama_folder($periode->nama_periode) . '.zip';
 
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="' . str_replace('"', '', $nama_zip) . '"');
         header('Content-Length: ' . filesize($zip_path));
@@ -1104,6 +1107,22 @@ class Penilaian_ep extends CI_Controller
         $text = preg_replace('/[^\pL\pN._ -]/u', '', $text);
         $text = trim($text, " .");
         return $text === '' ? 'Dokumen' : $text;
+    }
+
+    private function _nomor_ep_huruf($angka)
+    {
+        $angka = (int) $angka;
+        if ($angka < 1) {
+            return '';
+        }
+
+        $huruf = '';
+        while ($angka > 0) {
+            $angka--;
+            $huruf = chr(65 + ($angka % 26)) . $huruf;
+            $angka = (int) ($angka / 26);
+        }
+        return $huruf;
     }
 
     // Ambil data bukti + cek user punya akses ke pokja tempat file ini berada.
