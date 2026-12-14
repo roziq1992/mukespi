@@ -638,6 +638,56 @@
         justify-content: center;
         padding: 0 4px;
     }
+    .pe2-bukti-count.empty {
+        background: #e74c3c;
+    }
+    .pe2-upload-warning {
+        margin: 14px 0 18px;
+        border: 1px solid #f5c6cb;
+        border-left: 5px solid #dc3545;
+        border-radius: 10px;
+        background: #fff5f5;
+        padding: 12px 14px;
+        color: #7a1f1f;
+    }
+    .pe2-upload-warning.complete {
+        border-color: #b7dfb9;
+        border-left-color: #28a745;
+        background: #f2fff4;
+        color: #1e6b32;
+    }
+    .pe2-upload-warning-title {
+        font-size: 0.88rem;
+        font-weight: 800;
+        margin-bottom: 6px;
+    }
+    .pe2-upload-warning-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .pe2-upload-warning-list a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid #efadb3;
+        color: #a12828;
+        padding: 4px 9px;
+        font-size: 0.75rem;
+        font-weight: 800;
+    }
+    .pe2-upload-warning-list a:hover {
+        background: #dc3545;
+        color: #fff;
+        text-decoration: none;
+    }
+    .pe2-ep-card.pe2-highlight {
+        box-shadow: 0 0 0 4px rgba(220,53,69,.20), 0 12px 28px rgba(15,23,42,.12);
+        transition: box-shadow .25s ease;
+    }
 
     .pe2-save-tick { font-size: 0.75rem; color: #1e8449; font-weight: 700; opacity: 0; transition: opacity .2s ease; }
     .pe2-save-tick.show { opacity: 1; }
@@ -740,6 +790,21 @@
         $sudah = ($track_tampil === 'surveior') ? ($ep->skor_surveior !== NULL) : ($ep->skor_internal !== NULL);
         if (!$sudah) $jml_belum_saya++;
     }
+
+    // Daftar EP yang belum memiliki file bukti pada track Internal.
+    // Informasi ini ditampilkan sebagai peringatan agar tidak ada EP terlewat.
+    $jml_belum_upload = 0;
+    $ep_belum_upload = array();
+    foreach ($ep_list as $ep) {
+        if (intval($ep->jml_bukti_internal) <= 0) {
+            $jml_belum_upload++;
+            $no_tampil = ($ep->no_urut !== NULL) ? (int)$ep->no_urut : (int)$ep->no_ep;
+            $ep_belum_upload[] = array(
+                'id_ep' => (int)$ep->id_ep,
+                'nomor' => pe_nomer_ep_huruf($no_tampil),
+            );
+        }
+    }
 ?>
 <div class="container-fluid">
     <div class="pe2-card">
@@ -801,6 +866,26 @@
                 <div class="pe2-readonly-banner">
                     👁️ <strong>Mode lihat saja.</strong> Anda bukan penilai pokja ini, jadi skor tidak bisa diisi
                     dan bukti tidak bisa diupload. Dokumen masih bisa dibuka, tapi tidak bisa diunduh.
+                </div>
+            <?php endif; ?>
+
+            <?php if ($jml_belum_upload > 0): ?>
+                <div class="pe2-upload-warning">
+                    <div class="pe2-upload-warning-title">
+                        ⚠️ <?php echo $jml_belum_upload ?> dari <?php echo count($ep_list) ?> EP belum memiliki file upload bukti
+                    </div>
+                    <div>EP berikut perlu ditinjau agar bukti dokumen tidak terlewat:</div>
+                    <div class="pe2-upload-warning-list">
+                        <?php foreach ($ep_belum_upload as $item): ?>
+                            <a href="#ep-card-<?php echo $item['id_ep'] ?>" onclick="peLompatEp(<?php echo $item['id_ep'] ?>); return false;">
+                                EP <?php echo html_escape($item['nomor']) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="pe2-upload-warning complete">
+                    <div class="pe2-upload-warning-title">✅ Semua <?php echo count($ep_list) ?> EP sudah memiliki file upload bukti</div>
                 </div>
             <?php endif; ?>
 
@@ -872,6 +957,7 @@
                         <?php if (!empty($boleh_nilai) && empty($is_surveior)): ?>
                         <button type="button" class="pe2-chip-btn" id="peFilterBelum">⏳ Belum Dinilai (<?php echo $jml_belum_saya ?>)</button>
                         <?php endif; ?>
+                        <button type="button" class="pe2-chip-btn" id="peFilterBelumUpload">📎 Belum Upload (<?php echo $jml_belum_upload ?>)</button>
                         <button type="button" class="pe2-chip-btn" id="peExpandAll">▼ Buka Semua Standar</button>
                         <button type="button" class="pe2-chip-btn" id="peCollapseAll">▶ Minimize Semua Standar</button>
                         <span class="pe2-search-info" id="peSearchInfo"></span>
@@ -963,7 +1049,7 @@
                     // teks yang dipakai kolom pencarian
                     $teks_cari = trim('EP ' . $no_tampil_huruf . ' EP ' . $no_tampil . ' ' . $ep->no_ep . ' ' . $ep->isi_ep . ' ' . $grup['no_standar'] . ' ' . $grup['isi_standar']);
                 ?>
-                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-dinilai-internal="<?php echo (!empty($is_surveior) ? 0 : ($ep->skor_internal !== NULL ? 1 : 0)) ?>" data-search="<?php echo html_escape($teks_cari) ?>">
+                <div class="pe2-ep-card <?php echo $sudah_dinilai ? 'pe2-saved' : '' ?>" id="ep-card-<?php echo $ep->id_ep ?>" data-id-ep="<?php echo $ep->id_ep ?>" data-dinilai="<?php echo $sudah_dinilai ? 1 : 0 ?>" data-uploaded="<?php echo intval($ep->jml_bukti_internal) > 0 ? '1' : '0' ?>" data-dinilai-internal="<?php echo (!empty($is_surveior) ? 0 : ($ep->skor_internal !== NULL ? 1 : 0)) ?>" data-search="<?php echo html_escape($teks_cari) ?>">
                     <div class="pe2-ep-top">
                         <div>
                             <div class="pe2-ep-label-row">
@@ -1069,7 +1155,7 @@
                             <?php endif; ?>
                             <button type="button" class="pe2-btn-bukti" onclick='peBukaModalBukti(<?php echo (int) $ep->id_ep ?>, <?php echo json_encode((string) $no_tampil_huruf) ?>)'>
                                 <?php echo !empty($boleh_nilai) ? '📎 Kelola Bukti' : '👁️ Lihat Bukti'; ?>
-                                <span class="pe2-bukti-count" id="badge-bukti-<?php echo $ep->id_ep ?>"><?php echo $jml_bukti_total ?></span>
+                                <span class="pe2-bukti-count <?php echo $jml_bukti_total <= 0 ? 'empty' : '' ?>" id="badge-bukti-<?php echo $ep->id_ep ?>"><?php echo $jml_bukti_total ?></span>
                             </button>
                         </div>
                     </div>
@@ -1219,6 +1305,18 @@ window.addEventListener('load', function() {
         });
     });
 
+    window.peLompatEp = function(idEp) {
+        var $card = $('#ep-card-' + idEp);
+        if (!$card.length) return;
+        var $standar = $card.closest('.pe2-standar');
+        $standar.addClass('pe2-standar-open');
+        $standar.find('.pe2-standar-head').attr('aria-expanded', 'true');
+        peSimpanStateStandar();
+        $('html, body').animate({ scrollTop: $card.offset().top - 90 }, 350);
+        $card.addClass('pe2-highlight');
+        window.setTimeout(function() { $card.removeClass('pe2-highlight'); }, 1800);
+    };
+
     // =========================================================
     //  MINIMIZE / EXPAND GROUP STANDAR
     // =========================================================
@@ -1336,6 +1434,7 @@ window.addEventListener('load', function() {
         var qRaw = $.trim($('#peSearch').val() || '');
         var q    = peNormalize(qRaw);
         var hanyaBelum = $('#peFilterBelum').hasClass('active');
+        var hanyaBelumUpload = $('#peFilterBelumUpload').hasClass('active');
         var jmlCocok = 0;
 
         $('.pe2-standar').each(function() {
@@ -1346,6 +1445,9 @@ window.addEventListener('load', function() {
                 var $c = $(this);
                 var cocokTeks   = (q === '') || (peNormalize($c.attr('data-search')).indexOf(q) > -1);
                 var cocokFilter = !hanyaBelum || ($c.attr('data-dinilai') !== '1');
+                if (hanyaBelumUpload) {
+                    cocokFilter = cocokFilter && ($c.attr('data-uploaded') !== '1');
+                }
                 var tampil = cocokTeks && cocokFilter;
 
                 $c.toggleClass('pe2-dim', !tampil);
@@ -1365,7 +1467,7 @@ window.addEventListener('load', function() {
             jmlCocok += adaCocok;
         });
 
-        var adaFilter = (q !== '' || hanyaBelum);
+        var adaFilter = (q !== '' || hanyaBelum || hanyaBelumUpload);
         var totalEp   = $('.pe2-ep-card').length;
 
         $('#peNoResult').toggleClass('show', adaFilter && jmlCocok === 0);
@@ -1380,6 +1482,7 @@ window.addEventListener('load', function() {
     function peResetFilter() {
         $('#peSearch').val('');
         $('#peFilterBelum').removeClass('active');
+        $('#peFilterBelumUpload').removeClass('active');
         peTerapkanFilter();
     }
 
@@ -1397,6 +1500,13 @@ window.addEventListener('load', function() {
 
         $('#peFilterBelum').on('click', function() {
             $(this).toggleClass('active');
+            if ($(this).hasClass('active')) $('#peFilterBelumUpload').removeClass('active');
+            peTerapkanFilter();
+        });
+
+        $('#peFilterBelumUpload').on('click', function() {
+            $(this).toggleClass('active');
+            if ($(this).hasClass('active')) $('#peFilterBelum').removeClass('active');
             peTerapkanFilter();
         });
 
@@ -1705,6 +1815,18 @@ function peUpdateTampilanSetelahSimpan($card, idEp, skorBaru) {
                     $('#peDaftarBukti').html('<div class="pe2-empty-file">Gagal memuat data</div>');
                     return;
                 }
+
+                var $card = $('#ep-card-' + currentIdEp);
+                var jmlInternal = 0;
+                res.files.forEach(function(f) {
+                    if (f.jenis_penilaian === 'internal') jmlInternal++;
+                });
+                $card.attr('data-uploaded', jmlInternal > 0 ? '1' : '0');
+                $('#badge-bukti-' + currentIdEp)
+                    .text(jmlInternal)
+                    .toggleClass('empty', jmlInternal <= 0);
+                var belumUpload = $('.pe2-ep-card[data-uploaded="0"]').length;
+                $('#peFilterBelumUpload').text('📎 Belum Upload (' + belumUpload + ')');
 
                 if (!res.files.length) {
                     $('#peDaftarBukti').html('<div class="pe2-empty-file">Belum ada bukti diupload untuk EP ini</div>');
