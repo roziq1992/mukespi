@@ -205,9 +205,11 @@ class Penilaian_ep extends CI_Controller
         return $row ? intval($row->id) : 0;
     }
 
-    // Ket. Dokumen: admin untuk semua pokja, pokja MRMIK untuk semua user.
+    // Ket. Dokumen: admin untuk semua pokja, pokja MRMIK untuk user non-Surveior.
     private function _boleh_dok_dukung($id_pokja)
     {
+        if ($this->_is_surveior()) return FALSE;
+
         if ($this->_is_admin()) return TRUE;
 
         $row = $this->db
@@ -443,7 +445,7 @@ class Penilaian_ep extends CI_Controller
         $id_pokja   = $this->_id_pokja_dari_ep($id_ep);
         if (!$this->_boleh_dok_dukung($id_pokja)) {
             http_response_code(403);
-            echo json_encode(array('status' => FALSE, 'message' => 'Fitur Ket. Dokumen hanya untuk admin atau pokja MRMIK.'));
+            echo json_encode(array('status' => FALSE, 'message' => 'Fitur Ket. Dokumen tidak tersedia untuk akun Surveior.'));
             return;
         }
 
