@@ -68,6 +68,38 @@ class Cuci_tangan extends CI_Controller
         $this->load->view('template/footer');
     }
 
+     public function lprperunit()
+     {
+         $tanggal_awal = trim((string) $this->input->get('tgl1', TRUE));
+         $tanggal_akhir = trim((string) $this->input->get('tgl2', TRUE));
+         $id_unit = (int) $this->input->get('unit', TRUE);
+
+         if ($tanggal_awal !== '' && !$this->_is_valid_date($tanggal_awal)) {
+             $tanggal_awal = '';
+         }
+         if ($tanggal_akhir !== '' && !$this->_is_valid_date($tanggal_akhir)) {
+             $tanggal_akhir = '';
+         }
+         if ($tanggal_awal !== '' && $tanggal_akhir !== '' && $tanggal_awal > $tanggal_akhir) {
+             $tanggal_awal = '';
+             $tanggal_akhir = '';
+         }
+
+         $data = array(
+             'title' => 'Laporan Cuci Tangan Per Unit',
+             'tanggal_awal' => $tanggal_awal,
+             'tanggal_akhir' => $tanggal_akhir,
+             'id_unit' => $id_unit,
+             'unit_list' => $this->Cuci_tangan_model->unit(),
+             'report_rows' => $this->Cuci_tangan_model->report_unit($tanggal_awal ?: NULL, $tanggal_akhir ?: NULL, $id_unit ?: NULL),
+             'report_summary' => $this->Cuci_tangan_model->report_unit_summary($tanggal_awal ?: NULL, $tanggal_akhir ?: NULL, $id_unit ?: NULL),
+         );
+
+         $this->load->view('template/header', $data);
+         $this->load->view('cuci_tangan/lprperunit', $data);
+         $this->load->view('template/footer');
+     }
+
     public function read($id) 
     {
         $row = $this->Cuci_tangan_model->get_by_id($id);

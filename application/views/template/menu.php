@@ -320,6 +320,7 @@
 
             <h6 class="collapse-header">Report Cuci Tangan:</h6>
             <a class="collapse-item" href="<?=base_url();?>index.php/cuci_tangan/lprtunit"><i class="fas fa-user-md"></i> By Profesi</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/cuci_tangan/lprperunit"><i class="fas fa-building"></i> By Unit</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/cuci_tangan/lprmoment"><i class="fas fa-clock"></i> By Moment</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/cuci_tangan/lprtotal"><i class="fas fa-calendar-alt"></i> By Tanggal</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/dashboard"><i class="fas fa-chart-bar"></i> By Grafik</a>

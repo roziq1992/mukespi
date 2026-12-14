@@ -31,6 +31,63 @@ class Cuci_tangan_model extends CI_Model
         
         return $this->db->get('moment')->result();
     }
+
+    function report_unit($tanggal_awal = NULL, $tanggal_akhir = NULL, $id_unit = NULL)
+    {
+        $this->db->select(
+            'u.id_unit, u.nm_unit, ct.tanggal,
+             SUM(CASE WHEN ct.cucitangan = "Ya" THEN 1 ELSE 0 END) AS N,
+             SUM(CASE WHEN ct.cucitangan = "Tidak" THEN 1 ELSE 0 END) AS D,
+             COUNT(ct.id) AS total',
+            FALSE
+        )
+            ->from($this->table . ' ct')
+            ->join('unit u', 'u.id_unit = ct.unit', 'inner');
+
+        if ($tanggal_awal) {
+            $this->db->where('ct.tanggal >=', $tanggal_awal);
+        }
+        if ($tanggal_akhir) {
+            $this->db->where('ct.tanggal <=', $tanggal_akhir);
+        }
+        if ($id_unit) {
+            $this->db->where('ct.unit', (int) $id_unit);
+        }
+
+        return $this->db->group_by('u.id_unit, u.nm_unit, ct.tanggal')
+            ->order_by('u.nm_unit', 'ASC')
+            ->order_by('ct.tanggal', 'ASC')
+            ->get()
+            ->result();
+    }
+
+    function report_unit_summary($tanggal_awal = NULL, $tanggal_akhir = NULL, $id_unit = NULL)
+    {
+        $this->db->select(
+            'u.id_unit, u.nm_unit,
+             SUM(CASE WHEN ct.cucitangan = "Ya" THEN 1 ELSE 0 END) AS N,
+             SUM(CASE WHEN ct.cucitangan = "Tidak" THEN 1 ELSE 0 END) AS D,
+             COUNT(ct.id) AS total',
+            FALSE
+        )
+            ->from($this->table . ' ct')
+            ->join('unit u', 'u.id_unit = ct.unit', 'inner');
+
+        if ($tanggal_awal) {
+            $this->db->where('ct.tanggal >=', $tanggal_awal);
+        }
+        if ($tanggal_akhir) {
+            $this->db->where('ct.tanggal <=', $tanggal_akhir);
+        }
+        if ($id_unit) {
+            $this->db->where('ct.unit', (int) $id_unit);
+        }
+
+        return $this->db->group_by('u.id_unit, u.nm_unit')
+            ->order_by('u.nm_unit', 'ASC')
+            ->get()
+            ->result();
+    }
      function mutu()
     {
         
@@ -122,6 +179,94 @@ class Cuci_tangan_model extends CI_Model
             }
         }
         return $years;
+    }
+
+    function get_professions()
+    {
+        $this->db->select('DISTINCT profesi', FALSE)
+            ->where('profesi IS NOT NULL', NULL, FALSE)
+            ->where("profesi <>", '')
+            ->order_by('profesi', 'ASC');
+        $rows = $this->db->get($this->table)->result();
+
+        $professions = array();
+        foreach ($rows as $row) {
+            $professions[] = $row->profesi;
+        }
+        return $professions;
+    }
+
+    function apply_dashboard_filters($year, $month = NULL, $id_unit = NULL, $id_moment = NULL, $profesi = NULL)
+    {
+        $this->db->where('YEAR(tanggal) =', (int) $year);
+        if ($month !== NULL && $month !== '') {
+            $this->db->where('MONTH(tanggal) =', (int) $month);
+        }
+        if ($id_unit) {
+            $this->db->where('unit', (int) $id_unit);
+        }
+        if ($id_moment) {
+            $this->db->where('moment', (int) $id_moment);
+        }
+        if ($profesi !== NULL && $profesi !== '') {
+            $this->db->where('profesi', $profesi);
+        }
+    }
+
+    function dashboard_summary($year, $month = NULL, $id_unit = NULL, $id_moment = NULL, $profesi = NULL)
+    {
+        $this->db->select(
+            'SUM(CASE WHEN cucitangan = "Ya" THEN 1 ELSE 0 END) AS N,
+             SUM(CASE WHEN cucitangan = "Tidak" THEN 1 ELSE 0 END) AS D,
+             COUNT(id) AS jml',
+            FALSE
+        )->from($this->table);
+        $this->apply_dashboard_filters($year, $month, $id_unit, $id_moment, $profesi);
+        $row = $this->db->get()->row();
+
+        return array(
+            'N' => $row ? (int) $row->N : 0,
+            'D' => $row ? (int) $row->D : 0,
+            'jml' => $row ? (int) $row->jml : 0,
+        );
+    }
+
+    function dashboard_monthly($year, $id_unit = NULL, $id_moment = NULL, $profesi = NULL)
+    {
+        $this->db->select(
+            'MONTH(tanggal) AS bulan,
+             SUM(CASE WHEN cucitangan = "Ya" THEN 1 ELSE 0 END) AS N,
+             SUM(CASE WHEN cucitangan = "Tidak" THEN 1 ELSE 0 END) AS D',
+            FALSE
+        )->from($this->table)
+            ->where('YEAR(tanggal) =', (int) $year);
+
+        if ($id_unit) {
+            $this->db->where('unit', (int) $id_unit);
+        }
+        if ($id_moment) {
+            $this->db->where('moment', (int) $id_moment);
+        }
+        if ($profesi !== NULL && $profesi !== '') {
+            $this->db->where('profesi', $profesi);
+        }
+
+        $rows = $this->db->group_by('MONTH(tanggal)')
+            ->order_by('bulan', 'ASC')
+            ->get()
+            ->result();
+
+        $monthly = array();
+        for ($month = 1; $month <= 12; $month++) {
+            $monthly[$month] = array('N' => 0, 'D' => 0);
+        }
+        foreach ($rows as $row) {
+            $monthly[(int) $row->bulan] = array(
+                'N' => (int) $row->N,
+                'D' => (int) $row->D,
+            );
+        }
+        return $monthly;
     }
 
     function copy_year($source_year, $target_year)

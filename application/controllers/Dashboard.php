@@ -12,8 +12,47 @@ class Dashboard extends CI_Controller {
 
 	public function index()
 	{
-		$data['title'] = "Dashboard";
-		$data['konten'] = "dashboard";
+		$year = (int) $this->input->get('tahun', TRUE);
+		$month = (int) $this->input->get('bulan', TRUE);
+		$id_unit = (int) $this->input->get('unit', TRUE);
+		$id_moment = (int) $this->input->get('moment', TRUE);
+		$profesi = trim((string) $this->input->get('profesi', TRUE));
+
+		if ($year < 1900) {
+			$year = (int) date('Y');
+		}
+		if ($month < 1 || $month > 12) {
+			$month = (int) date('m');
+		}
+
+		$summary = $this->Cuci_tangan_model->dashboard_summary(
+			$year,
+			$month,
+			$id_unit,
+			$id_moment,
+			$profesi
+		);
+
+		$data = array(
+			'title' => 'Dashboard',
+			'konten' => 'dashboard',
+			'tahun' => $year,
+			'bulan' => $month,
+			'unit_filter' => $id_unit,
+			'moment_filter' => $id_moment,
+			'profesi_filter' => $profesi,
+			'unit_list' => $this->Cuci_tangan_model->unit(),
+			'moment_list' => $this->Cuci_tangan_model->moment(),
+			'profesi_list' => $this->Cuci_tangan_model->get_professions(),
+			'year_list' => $this->Cuci_tangan_model->get_years(),
+			'summary' => $summary,
+			'monthly' => $this->Cuci_tangan_model->dashboard_monthly(
+				$year,
+				$id_unit,
+				$id_moment,
+				$profesi
+			),
+		);
 		$this->load->view('template/header', $data);
 		$this->load->view('template/Dasboard');
 		$this->load->view('template/footercuci');

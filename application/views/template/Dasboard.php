@@ -1,29 +1,10 @@
  <?php
                                     $start = 0;
-                                    $tahun=$this->input->get('tahun');
-                                    $bulan=$this->input->get('bulan');
-                                    $jml=0;
-                                    if ($bulan==""){
-                                    $bulan = date("m");
-                                    }
-                                    if ($tahun==""){
-                                    $tahun = date("Y");
-                                    }
-                                    //  echo  $tahun ;
-                                    //  echo  $bulan ;
-                                     
-                                    $cuci_tangan_data=$this->db->query('SELECT 
-                                    cuci_tangan.tanggal,   
-                                    SUM(case when cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N,
-                                    SUM(case when cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D,
-                                    count(cuci_tangan.cucitangan) as jml
-                                    from cuci_tangan where MONTH(cuci_tangan.tanggal) = "'.$bulan.'"
-                                    and year(cuci_tangan.tanggal) = "'.$tahun.'"
-                                    ')->row();
-                                    
-                                    $cucitangan=$cuci_tangan_data->N;
-                                    $tidakcucitangan=$cuci_tangan_data->D;
-                                    $jml=$cuci_tangan_data->jml;
+                                    $tahun = isset($tahun) ? (int) $tahun : (int) date('Y');
+                                    $bulan = isset($bulan) ? (int) $bulan : (int) date('m');
+                                    $cucitangan = isset($summary['N']) ? (int) $summary['N'] : 0;
+                                    $tidakcucitangan = isset($summary['D']) ? (int) $summary['D'] : 0;
+                                    $jml = isset($summary['jml']) ? (int) $summary['jml'] : 0;
                                     $persenN=@(($cucitangan/$jml)*100);
                                     $persenD=@(($tidakcucitangan/$jml)*100);
                                     
@@ -89,7 +70,7 @@
                         </div>
                         <div class="col">
                           <div class="progress progress-sm mr-2">
-                            <div class="progress-bar bg-info" role="progressbar" style="width: 50%" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-info" role="progressbar" style="width: <?php echo number_format($persenN, 2, '.', '') ?>%" aria-valuenow="<?php echo number_format($persenN, 2, '.', '') ?>" aria-valuemin="0" aria-valuemax="100"></div>
                           </div>
                         </div>
                       </div>
@@ -115,7 +96,7 @@
                         </div>
                         <div class="col">
                           <div class="progress progress-sm mr-2">
-                            <div class="progress-bar bg-info" role="progressbar" style="width: 50%" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-info" role="progressbar" style="width: <?php echo number_format($persenD, 2, '.', '') ?>%" aria-valuenow="<?php echo number_format($persenD, 2, '.', '') ?>" aria-valuemin="0" aria-valuemax="100"></div>
                           </div>
                         </div>
                       </div>
@@ -131,38 +112,62 @@
 
           <!-- Content Row -->
           
-           <form action="#" method="get">
-           <div class="d-sm-flex align-items-center justify-content-between mb-1">
-            
-            <div class="mb-4">
-           <label for="exampleFormControlSelect1">Tahun</label><select class="form-control form-control-solid" id="tahun" name="tahun">
-            <option >2022</option>
-            <option selected>2023</option>
-            <option selected>2024</option>
-             <option selected>2025</option>
-             <option selected>2026</option>
-        </select>
-        </div>
-        <div class="mb-4">
-           <label for="exampleFormControlSelect1">Bulan</label><select class="form-control form-control-solid" id="bulan" name="bulan">
-            <option >1</option>
-            <option >2</option>
-            <option >3</option>
-            <option >4</option>
-            <option >5</option>
-            <option >6</option>
-            <option >7</option>
-            <option >8</option>
-            <option >9</option>
-            <option >10</option>
-            <option >11</option>
-            <option >12</option>
-        </select>
-        </div>
-            <!--<a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm"><i class="fas fa-filter fa-sm text-white-50"></i> Apply Filter</a>-->
-          <button type="submit" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
-              <i class="fas fa-filter fa-sm text-white-50"></i> Apply Filter</a>
-            </button>
+           <form action="<?php echo site_url('dashboard'); ?>" method="get" class="mb-4">
+           <div class="d-sm-flex align-items-end flex-wrap" style="gap:12px">
+            <div>
+             <label for="tahun" class="font-weight-bold">Tahun</label>
+             <select class="form-control form-control-solid" id="tahun" name="tahun">
+              <?php if (!empty($year_list)): ?>
+                <?php foreach ($year_list as $year_option): ?>
+                  <option value="<?php echo (int) $year_option ?>" <?php echo (int) $tahun === (int) $year_option ? 'selected' : ''; ?>><?php echo (int) $year_option ?></option>
+                <?php endforeach; ?>
+              <?php else: ?>
+                <?php for ($year_option = (int) date('Y'); $year_option >= 2020; $year_option--): ?>
+                  <option value="<?php echo $year_option ?>" <?php echo (int) $tahun === $year_option ? 'selected' : ''; ?>><?php echo $year_option ?></option>
+                <?php endfor; ?>
+              <?php endif; ?>
+             </select>
+            </div>
+            <div>
+             <label for="bulan" class="font-weight-bold">Bulan</label>
+             <select class="form-control form-control-solid" id="bulan" name="bulan">
+              <?php for ($month_option = 1; $month_option <= 12; $month_option++): ?>
+                <option value="<?php echo $month_option ?>" <?php echo (int) $bulan === $month_option ? 'selected' : ''; ?>><?php echo str_pad($month_option, 2, '0', STR_PAD_LEFT) ?></option>
+              <?php endfor; ?>
+             </select>
+            </div>
+            <div>
+             <label for="filter_unit" class="font-weight-bold">Unit <small class="text-muted">(opsional)</small></label>
+             <select class="form-control form-control-solid" id="filter_unit" name="unit">
+              <option value="">Semua Unit</option>
+              <?php foreach ($unit_list as $unit): ?>
+                <option value="<?php echo (int) $unit->id_unit ?>" <?php echo (int) $unit_filter === (int) $unit->id_unit ? 'selected' : ''; ?>><?php echo html_escape($unit->nm_unit) ?></option>
+              <?php endforeach; ?>
+             </select>
+            </div>
+            <div>
+             <label for="filter_moment" class="font-weight-bold">Moment <small class="text-muted">(opsional)</small></label>
+             <select class="form-control form-control-solid" id="filter_moment" name="moment">
+              <option value="">Semua Moment</option>
+              <?php foreach ($moment_list as $moment): ?>
+                <option value="<?php echo (int) $moment->id_moment ?>" <?php echo (int) $moment_filter === (int) $moment->id_moment ? 'selected' : ''; ?>><?php echo html_escape($moment->nm_moment) ?></option>
+              <?php endforeach; ?>
+             </select>
+            </div>
+            <div>
+             <label for="filter_profesi" class="font-weight-bold">Profesi <small class="text-muted">(opsional)</small></label>
+             <select class="form-control form-control-solid" id="filter_profesi" name="profesi">
+              <option value="">Semua Profesi</option>
+              <?php foreach ($profesi_list as $profesi_option): ?>
+                <option value="<?php echo html_escape($profesi_option) ?>" <?php echo $profesi_filter === $profesi_option ? 'selected' : ''; ?>><?php echo html_escape($profesi_option) ?></option>
+              <?php endforeach; ?>
+             </select>
+            </div>
+            <div>
+              <button type="submit" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+                <i class="fas fa-filter fa-sm text-white-50"></i> Apply Filter
+              </button>
+            </div>
           </div>
          </form>
         </div>

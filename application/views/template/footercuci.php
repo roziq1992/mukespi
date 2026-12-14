@@ -1,73 +1,15 @@
  <?php
-                                    $start = 0;
-                                    $tahun=$this->input->get('tahun');
-                                    $bulan=$this->input->get('bulan');
-                                     if ($bulan==""){
-                                    $bulan = date("m");
-                                    }
-                                    if ($tahun==""){
-                                    $tahun = date("Y");
-                                    }
-                                    $cuci_tangan_data=$this->db->query('SELECT 
-	month( tanggal) AS bulan,
-	SUM(case when month(tanggal) = 1 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N1,
-SUM(case when month(tanggal) = 1 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D1,
-	SUM(case when month(tanggal) = 2 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N2,
-SUM(case when month(tanggal) = 2 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D2,
-		SUM(case when month(tanggal) = 3 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N3,
-SUM(case when month(tanggal) = 3 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D3,
-		SUM(case when month(tanggal) = 4 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N4,
-SUM(case when month(tanggal) = 4 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D4,
-	SUM(case when month(tanggal) = 5 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N5,
-SUM(case when month(tanggal) = 5 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D5,
-SUM(case when month(tanggal) = 6 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N6,
-SUM(case when month(tanggal) = 6 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D6,
-SUM(case when month(tanggal) = 7 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N7,
-SUM(case when month(tanggal) = 7 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D7,
-SUM(case when month(tanggal) = 8 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N8,
-SUM(case when month(tanggal) = 8 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D8,
-SUM(case when month(tanggal) = 9 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N9,
-SUM(case when month(tanggal) = 9 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D9,
-SUM(case when month(tanggal) = 10 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N10,
-SUM(case when month(tanggal) = 10 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D10,
-SUM(case when month(tanggal) = 11 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N11,
-SUM(case when month(tanggal) = 11 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D11,
-SUM(case when month(tanggal) = 12 and cuci_tangan.cucitangan = "Ya" then 1 else 0 end) as N12,
-SUM(case when month(tanggal) = 12 and cuci_tangan.cucitangan = "Tidak" then 1 else 0 end) as D12
-FROM
-	cuci_tangan 
-where year(cuci_tangan.tanggal) = "'.$tahun.'"
-ORDER BY
-	MONTH ( tanggal ) ASC')->row();
-                                    
+	                                    $start = 0;
+	                                    $tahun = isset($tahun) ? (int) $tahun : (int) date('Y');
+	                                    $monthly = isset($monthly) ? $monthly : array();
 
+	$jan=$monthly[1]['N']; $feb=$monthly[2]['N']; $mar=$monthly[3]['N']; $apr=$monthly[4]['N'];
+	$mei=$monthly[5]['N']; $jun=$monthly[6]['N']; $jul=$monthly[7]['N']; $ags=$monthly[8]['N'];
+	$sep=$monthly[9]['N']; $okt=$monthly[10]['N']; $nov=$monthly[11]['N']; $des=$monthly[12]['N'];
 
-
-$jan=$cuci_tangan_data->N1;
-$feb=$cuci_tangan_data->N2;
-$mar=$cuci_tangan_data->N3;
-$apr=$cuci_tangan_data->N4;
-$mei=$cuci_tangan_data->N5;
-$jun=$cuci_tangan_data->N6;
-$jul=$cuci_tangan_data->N7;
-$ags=$cuci_tangan_data->N8;
-$sep=$cuci_tangan_data->N9;
-$okt=$cuci_tangan_data->N10;
-$nov=$cuci_tangan_data->N11;
-$des=$cuci_tangan_data->N12;
-
-$tjan=$cuci_tangan_data->D1;
-$tfeb=$cuci_tangan_data->D2;
-$tmar=$cuci_tangan_data->D3;
-$tapr=$cuci_tangan_data->D4;
-$tmei=$cuci_tangan_data->D5;
-$tjun=$cuci_tangan_data->D6;
-$tjul=$cuci_tangan_data->D7;
-$tags=$cuci_tangan_data->D8;
-$tsep=$cuci_tangan_data->D9;
-$tokt=$cuci_tangan_data->D10;
-$tnov=$cuci_tangan_data->D11;
-$tdes=$cuci_tangan_data->D12;
+	$tjan=$monthly[1]['D']; $tfeb=$monthly[2]['D']; $tmar=$monthly[3]['D']; $tapr=$monthly[4]['D'];
+	$tmei=$monthly[5]['D']; $tjun=$monthly[6]['D']; $tjul=$monthly[7]['D']; $tags=$monthly[8]['D'];
+	$tsep=$monthly[9]['D']; $tokt=$monthly[10]['D']; $tnov=$monthly[11]['D']; $tdes=$monthly[12]['D'];
 ?>
 				</div>
 				<!-- /.container-fluid -->
