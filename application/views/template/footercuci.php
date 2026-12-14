@@ -1,15 +1,13 @@
  <?php
-	                                    $start = 0;
-	                                    $tahun = isset($tahun) ? (int) $tahun : (int) date('Y');
-	                                    $monthly = isset($monthly) ? $monthly : array();
-
-	$jan=$monthly[1]['N']; $feb=$monthly[2]['N']; $mar=$monthly[3]['N']; $apr=$monthly[4]['N'];
-	$mei=$monthly[5]['N']; $jun=$monthly[6]['N']; $jul=$monthly[7]['N']; $ags=$monthly[8]['N'];
-	$sep=$monthly[9]['N']; $okt=$monthly[10]['N']; $nov=$monthly[11]['N']; $des=$monthly[12]['N'];
-
-	$tjan=$monthly[1]['D']; $tfeb=$monthly[2]['D']; $tmar=$monthly[3]['D']; $tapr=$monthly[4]['D'];
-	$tmei=$monthly[5]['D']; $tjun=$monthly[6]['D']; $tjul=$monthly[7]['D']; $tags=$monthly[8]['D'];
-	$tsep=$monthly[9]['D']; $tokt=$monthly[10]['D']; $tnov=$monthly[11]['D']; $tdes=$monthly[12]['D'];
+	$trend = isset($trend) ? $trend : array();
+	$trend_labels = array();
+	$trend_n = array();
+	$trend_d = array();
+	foreach ($trend as $row) {
+	    $trend_labels[] = $row['tanggal'];
+	    $trend_n[] = (int) $row['N'];
+	    $trend_d[] = (int) $row['D'];
+	}
 ?>
 				</div>
 				<!-- /.container-fluid -->
@@ -112,7 +110,7 @@ if (ctx && typeof Chart !== 'undefined') {
 var myLineChart = new Chart(ctx, {
   type: 'line',
   data: {
-    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    labels: <?php echo json_encode($trend_labels); ?>,
     datasets: [{
       label: "Cuci Tangan",
       lineTension: 0.3,
@@ -126,7 +124,7 @@ var myLineChart = new Chart(ctx, {
       pointHoverBorderColor: "rgba(78, 115, 223, 1)",
       pointHitRadius: 10,
       pointBorderWidth: 2,
-      data: [<?=$jan?>,<?=$feb ?>,<?=$mar ?>,<?=$apr ?>, <?=$mei ?>,<?=$jun ?>, <?=$jul ?>, <?=$ags ?>, <?=$sep ?>, <?=$okt ?>, <?=$nov ?>,<?=$des ?>],
+      data: <?php echo json_encode($trend_n); ?>,
       fill:false,
         
     },{
@@ -142,7 +140,7 @@ var myLineChart = new Chart(ctx, {
       pointHoverBorderColor: "rgba(255, 0, 46, 1)",
       pointHitRadius: 10,
       pointBorderWidth: 2,
-      data: [<?=$tjan ?>,<?=$tfeb ?>,<?=$tmar ?>,<?=$tapr ?>, <?=$tmei ?>,<?=$tjun ?>, <?=$tjul ?>, <?=$tags ?>, <?=$tsep ?>, <?=$tokt ?>, <?=$tnov ?>,<?=$tdes ?>],
+      data: <?php echo json_encode($trend_d); ?>,
      fill:false,
         
     }],

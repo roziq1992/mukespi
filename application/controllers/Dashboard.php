@@ -12,22 +12,25 @@ class Dashboard extends CI_Controller {
 
 	public function index()
 	{
-		$year = (int) $this->input->get('tahun', TRUE);
-		$month = (int) $this->input->get('bulan', TRUE);
+		$tanggal_awal = trim((string) $this->input->get('tanggal_awal', TRUE));
+		$tanggal_akhir = trim((string) $this->input->get('tanggal_akhir', TRUE));
 		$id_unit = (int) $this->input->get('unit', TRUE);
 		$id_moment = (int) $this->input->get('moment', TRUE);
 		$profesi = trim((string) $this->input->get('profesi', TRUE));
 
-		if ($year < 1900) {
-			$year = (int) date('Y');
+		if (!$this->_is_valid_dashboard_date($tanggal_awal)) {
+			$tanggal_awal = date('Y-m-01');
 		}
-		if ($month < 1 || $month > 12) {
-			$month = (int) date('m');
+		if (!$this->_is_valid_dashboard_date($tanggal_akhir)) {
+			$tanggal_akhir = date('Y-m-d');
+		}
+		if ($tanggal_awal > $tanggal_akhir) {
+			$tanggal_awal = date('Y-m-01', strtotime($tanggal_akhir));
 		}
 
 		$summary = $this->Cuci_tangan_model->dashboard_summary(
-			$year,
-			$month,
+			$tanggal_awal,
+			$tanggal_akhir,
 			$id_unit,
 			$id_moment,
 			$profesi
@@ -36,18 +39,18 @@ class Dashboard extends CI_Controller {
 		$data = array(
 			'title' => 'Dashboard',
 			'konten' => 'dashboard',
-			'tahun' => $year,
-			'bulan' => $month,
+			'tanggal_awal' => $tanggal_awal,
+			'tanggal_akhir' => $tanggal_akhir,
 			'unit_filter' => $id_unit,
 			'moment_filter' => $id_moment,
 			'profesi_filter' => $profesi,
 			'unit_list' => $this->Cuci_tangan_model->unit(),
 			'moment_list' => $this->Cuci_tangan_model->moment(),
 			'profesi_list' => $this->Cuci_tangan_model->get_professions(),
-			'year_list' => $this->Cuci_tangan_model->get_years(),
 			'summary' => $summary,
-			'monthly' => $this->Cuci_tangan_model->dashboard_monthly(
-				$year,
+			'trend' => $this->Cuci_tangan_model->dashboard_trend(
+				$tanggal_awal,
+				$tanggal_akhir,
 				$id_unit,
 				$id_moment,
 				$profesi
@@ -57,6 +60,16 @@ class Dashboard extends CI_Controller {
 		$this->load->view('template/Dasboard');
 		$this->load->view('template/footercuci');
 	}
+
+	private function _is_valid_dashboard_date($date)
+	{
+		if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+			return FALSE;
+		}
+		$parsed = DateTime::createFromFormat('!Y-m-d', $date);
+		return $parsed && $parsed->format('Y-m-d') === $date;
+	}
+
 	public function mutugrafik()
 	{
 		$this->load->model('Mutu_indikator_model');

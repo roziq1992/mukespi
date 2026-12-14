@@ -1,6 +1,6 @@
 <?php
-$tahun = isset($tahun) ? (int) $tahun : (int) date('Y');
-$bulan = isset($bulan) ? (int) $bulan : (int) date('m');
+$tanggal_awal = isset($tanggal_awal) ? $tanggal_awal : date('Y-m-01');
+$tanggal_akhir = isset($tanggal_akhir) ? $tanggal_akhir : date('Y-m-d');
 $cucitangan = isset($summary['N']) ? (int) $summary['N'] : 0;
 $tidakcucitangan = isset($summary['D']) ? (int) $summary['D'] : 0;
 $jml = isset($summary['jml']) ? (int) $summary['jml'] : 0;
@@ -70,10 +70,25 @@ $persenD = $jml > 0 ? (($tidakcucitangan / $jml) * 100) : 0;
         <h1 class="h3 mb-0 text-gray-800">Grafik Cuci Tangan</h1>
     </div>
 
+    <script>
+    (function () {
+        var form = document.getElementById('ctdDashboardFilter');
+        if (!form) return;
+        form.addEventListener('submit', function (event) {
+            var awal = document.getElementById('tanggal_awal').value;
+            var akhir = document.getElementById('tanggal_akhir').value;
+            if (awal && akhir && akhir < awal) {
+                event.preventDefault();
+                alert('Tanggal akhir tidak boleh lebih awal dari tanggal awal.');
+            }
+        });
+    })();
+    </script>
+
     <?php if ($jml <= 0): ?>
         <div class="alert alert-warning shadow-sm mb-4" role="alert" style="border-radius:10px;">
             <strong><i class="fas fa-info-circle mr-1"></i>Data tidak ditemukan.</strong>
-            Tidak ada audit cuci tangan untuk kombinasi filter tahun, bulan, unit, moment, atau profesi yang dipilih.
+            Tidak ada audit cuci tangan untuk rentang tanggal dan filter unit, moment, atau profesi yang dipilih.
         </div>
     <?php endif; ?>
 
@@ -127,36 +142,18 @@ $persenD = $jml > 0 ? (($tidakcucitangan / $jml) * 100) : 0;
         </div>
     </div>
 
-    <form action="<?php echo site_url('dashboard'); ?>" method="get" class="ctd-filter-card">
+    <form action="<?php echo site_url('dashboard'); ?>" method="get" class="ctd-filter-card" id="ctdDashboardFilter">
         <div class="ctd-filter-grid">
             <div>
-                <label for="tahun" class="font-weight-bold">Tahun</label>
-                <select class="form-control" id="tahun" name="tahun">
-                    <?php if (!empty($year_list)): ?>
-                        <?php foreach ($year_list as $year_option): ?>
-                            <option value="<?php echo (int) $year_option ?>" <?php echo (int) $tahun === (int) $year_option ? 'selected' : ''; ?>>
-                                <?php echo (int) $year_option ?>
-                            </option>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <?php for ($year_option = (int) date('Y'); $year_option >= 2020; $year_option--): ?>
-                            <option value="<?php echo $year_option ?>" <?php echo (int) $tahun === $year_option ? 'selected' : ''; ?>>
-                                <?php echo $year_option ?>
-                            </option>
-                        <?php endfor; ?>
-                    <?php endif; ?>
-                </select>
+                <label for="tanggal_awal" class="font-weight-bold">Tanggal Awal</label>
+                <input type="date" class="form-control" id="tanggal_awal" name="tanggal_awal"
+                       value="<?php echo html_escape($tanggal_awal); ?>" required>
             </div>
 
             <div>
-                <label for="bulan" class="font-weight-bold">Bulan</label>
-                <select class="form-control" id="bulan" name="bulan">
-                    <?php for ($month_option = 1; $month_option <= 12; $month_option++): ?>
-                        <option value="<?php echo $month_option ?>" <?php echo (int) $bulan === $month_option ? 'selected' : ''; ?>>
-                            <?php echo str_pad($month_option, 2, '0', STR_PAD_LEFT); ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
+                <label for="tanggal_akhir" class="font-weight-bold">Tanggal Akhir</label>
+                <input type="date" class="form-control" id="tanggal_akhir" name="tanggal_akhir"
+                       value="<?php echo html_escape($tanggal_akhir); ?>" required>
             </div>
 
             <div>
