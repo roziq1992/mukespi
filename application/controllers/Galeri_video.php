@@ -4,13 +4,14 @@ if (!defined('BASEPATH'))
     exit('No direct script access allowed');
 
 /**
- * Galeri Video.
+ * Galeri Video dan Foto.
  *
- * Modul galeri video berbasis tautan: hanya URL/link video yang disimpan,
- * bukan berkas video. Sumber yang didukung: Google Drive, YouTube, dan
- * tautan video langsung (mp4/webm/ogg). Halaman katalog dapat dibuka semua
- * pengguna yang sudah login; pengelolaan (tambah/ubah/hapus) hanya admin
- * (role_id 1), mengikuti pola modul E-Library.
+ * Modul galeri berbasis tautan: hanya URL/link media yang disimpan, bukan
+ * berkas media. Video didukung dari Google Drive, YouTube, dan tautan video
+ * langsung (mp4/webm/ogg). Foto didukung dari Google Drive dan URL gambar
+ * langsung (jpg/jpeg/png/gif/webp/bmp/avif). Halaman katalog dapat dibuka
+ * semua pengguna yang sudah login; pengelolaan (tambah/ubah/hapus) hanya
+ * admin (role_id 1), mengikuti pola modul E-Library.
  */
 class Galeri_video extends CI_Controller
 {
@@ -102,7 +103,7 @@ class Galeri_video extends CI_Controller
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
         if (!$row || (!$this->_is_admin() && (int) $row->status !== 1)) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan atau sudah tidak aktif.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan atau sudah tidak aktif.</div>');
             redirect(site_url('galeri_video'));
         }
 
@@ -114,7 +115,7 @@ class Galeri_video extends CI_Controller
 
         $data = array(
             'video'    => $row,
-            'parsed'   => galeri_video_parse($row->url_video),
+            'parsed'   => galeri_video_parse($row->url_video, galeri_video_jenis($row)),
             'is_admin' => $this->_is_admin(),
             'viewer_history' => ($viewer_key !== '')
                 ? $this->Galeri_video_model->get_history_item($viewer_key, (int) $row->id)
@@ -192,7 +193,7 @@ class Galeri_video extends CI_Controller
         $this->_csrf_guard('galeri_video/riwayat');
 
         $this->Galeri_video_model->delete_history_item($this->_viewer_key(), (int) $video_id);
-        $this->session->set_flashdata('message', '<div class="alert alert-success">Video dihapus dari riwayat tontonan Anda.</div>');
+        $this->session->set_flashdata('message', '<div class="alert alert-success">Media dihapus dari riwayat galeri Anda.</div>');
 
         redirect(site_url('galeri_video/riwayat'));
     }
@@ -209,7 +210,7 @@ class Galeri_video extends CI_Controller
         $this->_csrf_guard('galeri_video/riwayat');
 
         $this->Galeri_video_model->clear_history($this->_viewer_key());
-        $this->session->set_flashdata('message', '<div class="alert alert-success">Seluruh riwayat tontonan Anda telah dihapus.</div>');
+        $this->session->set_flashdata('message', '<div class="alert alert-success">Seluruh riwayat galeri Anda telah dihapus.</div>');
 
         redirect(site_url('galeri_video/riwayat'));
     }
@@ -222,7 +223,7 @@ class Galeri_video extends CI_Controller
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
         if (!$row || (!$this->_is_admin() && (int) $row->status !== 1)) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan atau sudah tidak aktif.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan atau sudah tidak aktif.</div>');
             redirect(site_url('galeri_video'));
         }
 
@@ -360,7 +361,7 @@ class Galeri_video extends CI_Controller
 
         $this->Galeri_video_model->insert_video($payload);
 
-        $this->session->set_flashdata('message', '<div class="alert alert-success">Video berhasil ditambahkan.</div>');
+        $this->session->set_flashdata('message', '<div class="alert alert-success">Media berhasil ditambahkan.</div>');
         redirect(site_url('galeri_video/admin'));
     }
 
@@ -374,7 +375,7 @@ class Galeri_video extends CI_Controller
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
         if (!$row) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan.</div>');
             redirect(site_url('galeri_video/admin'));
         }
 
@@ -396,7 +397,7 @@ class Galeri_video extends CI_Controller
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
         if (!$row) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan.</div>');
             redirect(site_url('galeri_video/admin'));
         }
 
@@ -416,7 +417,7 @@ class Galeri_video extends CI_Controller
 
         $this->Galeri_video_model->update_video((int) $row->id, $payload);
 
-        $this->session->set_flashdata('message', '<div class="alert alert-success">Video berhasil diperbarui.</div>');
+        $this->session->set_flashdata('message', '<div class="alert alert-success">Media berhasil diperbarui.</div>');
         redirect(site_url('galeri_video/admin'));
     }
 
@@ -438,9 +439,9 @@ class Galeri_video extends CI_Controller
 
         if ($row) {
             $this->Galeri_video_model->delete_video((int) $row->id);
-            $this->session->set_flashdata('message', '<div class="alert alert-success">Video berhasil dihapus.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-success">Media berhasil dihapus.</div>');
         } else {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan.</div>');
         }
 
         redirect(site_url('galeri_video/admin'));
@@ -462,10 +463,10 @@ class Galeri_video extends CI_Controller
         $status = $this->Galeri_video_model->toggle_status((int) $id);
 
         if ($status === FALSE) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Video tidak ditemukan.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan.</div>');
         } else {
             $label = $status === 1 ? 'diaktifkan' : 'dinonaktifkan';
-            $this->session->set_flashdata('message', '<div class="alert alert-success">Video berhasil ' . $label . '.</div>');
+            $this->session->set_flashdata('message', '<div class="alert alert-success">Media berhasil ' . $label . '.</div>');
         }
 
         redirect(site_url('galeri_video/admin'));
@@ -478,8 +479,13 @@ class Galeri_video extends CI_Controller
     {
         $url = trim((string) $this->input->get('url'));
         $thumbnail = trim((string) $this->input->get('thumbnail'));
+        $jenis = strtolower(trim((string) $this->input->get('jenis')));
 
-        $parsed = galeri_video_parse($url);
+        if (!in_array($jenis, array('video', 'foto'), TRUE)) {
+            $jenis = 'video';
+        }
+
+        $parsed = galeri_video_parse($url, $jenis);
         $thumb = galeri_video_safe_url($thumbnail);
 
         if ($thumb === '') {
@@ -487,11 +493,14 @@ class Galeri_video extends CI_Controller
         }
 
         $payload = array(
+            'jenis'         => $jenis,
+            'is_photo'      => ($jenis === 'foto'),
             'sumber'        => $parsed['sumber'],
-            'label'         => galeri_video_sumber_label($parsed['sumber']),
+            'label'         => galeri_video_sumber_label($parsed['sumber'], $jenis),
             'embed_url'     => $parsed['embed_url'],
             'video_url'     => $parsed['video_url'],
             'video_mime'    => $parsed['video_mime'],
+            'photo_url'     => $parsed['photo_url'],
             'thumbnail_url' => $thumb,
             'supported'     => $parsed['supported'],
         );
@@ -597,9 +606,16 @@ class Galeri_video extends CI_Controller
      */
     protected function _filters()
     {
+        $jenis = strtolower(trim((string) $this->input->get('jenis', TRUE)));
+
+        if (!in_array($jenis, array('video', 'foto'), TRUE)) {
+            $jenis = '';
+        }
+
         return array(
             'q'        => trim((string) $this->input->get('q', TRUE)),
             'kategori' => trim((string) $this->input->get('kategori', TRUE)),
+            'jenis'    => $jenis,
         );
     }
 
@@ -618,6 +634,10 @@ class Galeri_video extends CI_Controller
             $params['kategori'] = $filters['kategori'];
         }
 
+        if (!empty($filters['jenis'])) {
+            $params['jenis'] = $filters['jenis'];
+        }
+
         return http_build_query($params);
     }
 
@@ -626,11 +646,19 @@ class Galeri_video extends CI_Controller
      */
     protected function _form_data($row)
     {
+        $requested = strtolower(trim((string) $this->input->get('jenis')));
+        $default_jenis = $row ? galeri_video_jenis($row) : $requested;
+
+        if (!in_array($default_jenis, array('video', 'foto'), TRUE)) {
+            $default_jenis = 'video';
+        }
+
         return array(
-            'video'      => $row,
-            'action'     => $row ? site_url('galeri_video/update/' . (int) $row->id) : site_url('galeri_video/simpan'),
-            'cancel_url' => site_url('galeri_video/admin'),
-            'is_admin'   => TRUE,
+            'video'         => $row,
+            'action'        => $row ? site_url('galeri_video/update/' . (int) $row->id) : site_url('galeri_video/simpan'),
+            'cancel_url'    => site_url('galeri_video/admin'),
+            'is_admin'      => TRUE,
+            'default_jenis' => $default_jenis,
         );
     }
 
@@ -640,8 +668,9 @@ class Galeri_video extends CI_Controller
     protected function _form_rules()
     {
         $this->form_validation->set_rules('judul', 'Judul', 'required|trim|max_length[255]');
+        $this->form_validation->set_rules('jenis', 'Jenis Media', 'required|trim|in_list[video,foto]');
         $this->form_validation->set_rules('deskripsi', 'Deskripsi', 'trim');
-        $this->form_validation->set_rules('url_video', 'URL Video', 'required|trim|max_length[1000]|callback_valid_video_url');
+        $this->form_validation->set_rules('url_video', 'URL Media', 'required|trim|max_length[1000]|callback_valid_media_url');
         $this->form_validation->set_rules('kategori', 'Kategori', 'trim|max_length[100]');
         $this->form_validation->set_rules('thumbnail_url', 'URL Thumbnail', 'trim|max_length[1000]|callback_valid_optional_url');
         $this->form_validation->set_rules('urutan', 'Urutan', 'trim|integer|greater_than_equal_to[0]');
@@ -655,12 +684,26 @@ class Galeri_video extends CI_Controller
     }
 
     /**
-     * Callback: URL video wajib http/https yang valid.
+     * Callback: URL media wajib http/https yang valid dan sesuai jenisnya.
      */
-    public function valid_video_url($str)
+    public function valid_media_url($str)
     {
         if (galeri_video_safe_url($str) === '') {
-            $this->form_validation->set_message('valid_video_url', '%s harus berupa URL http/https yang valid (bukan javascript:, data:, dsb.).');
+            $this->form_validation->set_message('valid_media_url', '%s harus berupa URL http/https yang valid (bukan javascript:, data:, dsb.).');
+
+            return FALSE;
+        }
+
+        $jenis = strtolower(trim((string) $this->input->post('jenis')));
+
+        if ($jenis === 'foto' && galeri_video_youtube_id($str) !== '') {
+            $this->form_validation->set_message('valid_media_url', '%s foto tidak boleh berupa tautan YouTube. Gunakan Google Drive atau URL gambar langsung.');
+
+            return FALSE;
+        }
+
+        if ($jenis !== 'foto' && galeri_video_direct_image_type($str) !== '') {
+            $this->form_validation->set_message('valid_media_url', '%s video tidak boleh berupa URL gambar. Pilih jenis Foto untuk tautan gambar.');
 
             return FALSE;
         }
@@ -693,11 +736,20 @@ class Galeri_video extends CI_Controller
      */
     protected function _payload()
     {
-        $url = trim((string) $this->input->post('url_video'));
-        $parsed = galeri_video_parse($url);
-        $sumber = $parsed['sumber'];
+        $jenis = strtolower(trim((string) $this->input->post('jenis')));
 
-        if (!in_array($sumber, array('youtube', 'google_drive', 'direct', 'link'), TRUE)) {
+        if (!in_array($jenis, array('video', 'foto'), TRUE)) {
+            $jenis = 'video';
+        }
+
+        $url = trim((string) $this->input->post('url_video'));
+        $parsed = galeri_video_parse($url, $jenis);
+        $sumber = $parsed['sumber'];
+        $allowed = $jenis === 'foto'
+            ? array('google_drive', 'direct', 'link')
+            : array('youtube', 'google_drive', 'direct', 'link');
+
+        if (!in_array($sumber, $allowed, TRUE)) {
             $sumber = 'link';
         }
 
@@ -706,6 +758,7 @@ class Galeri_video extends CI_Controller
 
         return array(
             'judul'         => trim((string) $this->input->post('judul')),
+            'jenis'         => $jenis,
             'deskripsi'     => trim((string) $this->input->post('deskripsi')),
             'url_video'     => $url,
             'sumber'        => $sumber,

@@ -302,7 +302,7 @@ class Galeri_video_model extends CI_Model
         }
 
         $this->db->select('h.id AS history_id, h.video_id, h.watch_count, h.first_watched_at, h.watched_at,'
-            . ' v.judul, v.deskripsi, v.url_video, v.sumber, v.kategori, v.thumbnail_url, v.status, v.created_at');
+            . ' v.judul, v.jenis, v.deskripsi, v.url_video, v.sumber, v.kategori, v.thumbnail_url, v.status, v.created_at');
         $this->db->from($this->history_table . ' h');
         $this->db->join($this->table . ' v', 'v.id = h.video_id', 'inner');
         $this->db->where('h.owner_key', (string) $owner_key);
@@ -421,10 +421,16 @@ class Galeri_video_model extends CI_Model
      */
     protected function _apply_filters($filters = array(), $only_active = FALSE)
     {
-        $filters = array_merge(array('q' => '', 'kategori' => ''), $filters);
+        $filters = array_merge(array('q' => '', 'kategori' => '', 'jenis' => ''), $filters);
 
         if ($only_active) {
             $this->db->where($this->table . '.status', 1);
+        }
+
+        $jenis = strtolower(trim((string) $filters['jenis']));
+
+        if (in_array($jenis, array('video', 'foto'), TRUE)) {
+            $this->db->where($this->table . '.jenis', $jenis);
         }
 
         $kategori = trim((string) $filters['kategori']);

@@ -1,10 +1,11 @@
 -- ============================================================================
--- GALERI VIDEO — Skema Basis Data
+-- GALERI VIDEO DAN FOTO - Skema Basis Data
 -- Aplikasi: RSA One / CodeIgniter 3 (database `mukespi`)
 --
 -- Modul ini hanya menyimpan URL/link video (Google Drive, YouTube, atau
--- tautan langsung mp4/webm/ogg). Tidak ada berkas video yang diunggah ke
--- folder uploads/ dan tidak ada API key pihak ketiga.
+-- tautan langsung mp4/webm/ogg) dan foto (Google Drive atau URL gambar
+-- langsung). Tidak ada berkas media yang diunggah ke folder uploads/ dan
+-- tidak ada API key pihak ketiga.
 --
 -- Cara pasang:
 --   mysql -u root mukespi < database_galeri_video.sql
@@ -13,13 +14,14 @@
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. galeri_video — data video
+-- 1. galeri_video - data video dan foto
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `galeri_video` (
   `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `judul`         VARCHAR(255) NOT NULL,
+  `jenis`         VARCHAR(10) NOT NULL DEFAULT 'video' COMMENT 'video|foto',
   `deskripsi`     TEXT NULL,
-  `url_video`     VARCHAR(1000) NOT NULL COMMENT 'URL sumber: Google Drive / YouTube / video langsung',
+  `url_video`     VARCHAR(1000) NOT NULL COMMENT 'URL sumber: Google Drive / YouTube / video langsung / foto langsung',
   `sumber`        VARCHAR(30) NOT NULL DEFAULT 'link' COMMENT 'youtube|google_drive|direct|link',
   `kategori`      VARCHAR(100) NULL,
   `thumbnail_url` VARCHAR(1000) NULL COMMENT 'URL gambar thumbnail (opsional, bukan upload)',
@@ -30,12 +32,20 @@ CREATE TABLE IF NOT EXISTS `galeri_video` (
   `created_at`    DATETIME NOT NULL,
   `updated_at`    DATETIME NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `idx_galeri_video_jenis` (`jenis`),
   KEY `idx_galeri_video_status` (`status`),
   KEY `idx_galeri_video_urutan` (`urutan`),
   KEY `idx_galeri_video_kategori` (`kategori`),
   KEY `idx_galeri_video_created` (`created_at`),
   KEY `idx_galeri_video_judul` (`judul`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `galeri_video`
+  ADD COLUMN IF NOT EXISTS `jenis` VARCHAR(10) NOT NULL DEFAULT 'video'
+  COMMENT 'video|foto' AFTER `judul`;
+
+ALTER TABLE `galeri_video`
+  ADD INDEX IF NOT EXISTS `idx_galeri_video_jenis` (`jenis`);
 
 -- ----------------------------------------------------------------------------
 -- 2. Menu sidebar + hak akses
@@ -44,8 +54,12 @@ CREATE TABLE IF NOT EXISTS `galeri_video` (
 -- ----------------------------------------------------------------------------
 INSERT INTO `menus` (`id`, `nama_menu`, `url`, `icon`, `sequence`, `is_active`)
 SELECT (SELECT COALESCE(MAX(m.id), 0) + 1 FROM (SELECT id FROM `menus`) m),
-       'Galeri Video', 'galeri_video', 'fas fa-video', 11, 1
+       'Galeri Video dan Foto', 'galeri_video', 'fas fa-photo-video', 11, 1
 WHERE NOT EXISTS (SELECT 1 FROM `menus` WHERE `url` = 'galeri_video');
+
+UPDATE `menus`
+SET `nama_menu` = 'Galeri Video dan Foto', `icon` = 'fas fa-photo-video'
+WHERE `url` = 'galeri_video';
 
 -- Grants untuk seluruh role supaya semua pengguna dapat membuka katalog.
 -- Tabel `user_access_menu.id` tidak AUTO_INCREMENT, jadi id dihitung per

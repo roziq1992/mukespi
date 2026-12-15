@@ -405,23 +405,24 @@
 </li>
 <?php } ?>
 
-<!-- ================= GALERI VIDEO ================= -->
+<!-- ================= GALERI VIDEO DAN FOTO ================= -->
 <?php if (is_menu_accessible('galeri_video')) { ?>
 <li class="nav-item">
     <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseGaleriVideo"
        aria-expanded="false" aria-controls="collapseGaleriVideo"
        data-tooltip="true" data-placement="right"
-       title="Galeri Video - Kumpulan Video Edukasi & Dokumentasi">
-        <i class="nav-icon-badge icon-galeri fas fa-video"></i>
-        <span>GALERI VIDEO</span>
+       title="Galeri Video dan Foto - Kumpulan Video Edukasi, Dokumentasi & Foto">
+        <i class="nav-icon-badge icon-galeri fas fa-photo-video"></i>
+        <span>GALERI VIDEO & FOTO</span>
     </a>
     <div id="collapseGaleriVideo" class="collapse" aria-labelledby="headingGaleriVideo" data-parent="#accordionSidebar">
         <div class="bg-white py-2 collapse-inner rounded">
-            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video"><i class="fas fa-th-large"></i> Daftar Video</a>
-            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/riwayat"><i class="fas fa-history"></i> Riwayat Tonton</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video"><i class="fas fa-th-large"></i> Galeri Video & Foto</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/riwayat"><i class="fas fa-history"></i> Riwayat</a>
             <?php if ((int)$this->session->userdata('role_id') === 1) { ?>
-            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/admin"><i class="fas fa-layer-group"></i> Kelola Video</a>
-            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah"><i class="fas fa-plus"></i> Tambah Video</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/admin"><i class="fas fa-layer-group"></i> Kelola Galeri</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah?jenis=video"><i class="fas fa-video"></i> Tambah Video</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah?jenis=foto"><i class="fas fa-image"></i> Tambah Foto</a>
             <?php } ?>
         </div>
     </div>

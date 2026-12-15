@@ -1,13 +1,14 @@
 -- ============================================================================
--- GALERI VIDEO - Riwayat Tontonan & Daftar Penonton
+-- GALERI VIDEO DAN FOTO - Riwayat Galeri & Daftar Penonton
 -- Aplikasi: RSA One / CodeIgniter 3
 --
--- Tabel ini menyimpan riwayat tontonan per pengguna. Satu baris per
--- pengguna-video; menonton ulang memperbarui watched_at dan (setelah jeda
+-- Tabel ini menyimpan riwayat video/foto per pengguna. Satu baris per
+-- pengguna-media; membuka ulang memperbarui watched_at dan (setelah jeda
 -- 30 menit) menambah watch_count.
 --
--- viewer_name menyimpan nama penonton dari session saat menonton, sehingga
--- halaman "Dilihat oleh" dapat menampilkan nama tanpa join ke tabel user.
+-- viewer_name menyimpan nama penonton dari session saat membuka media,
+-- sehingga halaman "Dilihat oleh" dapat menampilkan nama tanpa join ke
+-- tabel user.
 --
 -- Cara pasang (sesuaikan nama database dengan application/config/database.php):
 --   mysql -u root mukespi_new < database_galeri_video_history.sql

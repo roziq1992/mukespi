@@ -73,7 +73,7 @@ $route['insiden/hapus_insiden_k3rs/(:num)'] = 'insiden/hapus_insiden_k3rs/$1';
 // Profil pengguna (nama, avatar, password)
 $route['profile'] = 'profile/index';
 
-// Galeri Video — katalog (login) & pengelolaan (admin)
+// Galeri Video dan Foto - katalog (login) & pengelolaan (admin)
 $route['galeri_video'] = 'galeri_video/index';
 $route['galeri_video/detail/(:num)'] = 'galeri_video/detail/$1';
 $route['galeri_video/admin'] = 'galeri_video/admin';

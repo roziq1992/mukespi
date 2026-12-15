@@ -8,6 +8,8 @@ $gv_per = isset($per_page) ? (int) $per_page : 30;
 $gv_page = isset($page) ? (int) $page : 1;
 $gv_pages = $gv_per > 0 ? (int) ceil($gv_total / $gv_per) : 1;
 $gv_is_admin = !empty($is_admin);
+$gv_jenis = galeri_video_jenis($video);
+$gv_is_photo = ($gv_jenis === 'foto');
 $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/galeri_video.css'); ?>">
@@ -16,7 +18,7 @@ $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
 
     <div class="gv-watch__topbar">
         <a href="<?= $gv_detail_url; ?>" class="gv-btn gv-btn--ghost gv-btn--sm">
-            <i class="fas fa-arrow-left"></i> Kembali ke Video
+            <i class="fas fa-arrow-left"></i> Kembali ke Detail
         </a>
         <div class="gv-watch__topbar-actions">
             <a href="<?= site_url('galeri_video'); ?>" class="gv-btn gv-btn--ghost gv-btn--sm">
@@ -27,7 +29,7 @@ $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
             </a>
             <?php if ($gv_is_admin): ?>
                 <a href="<?= site_url('galeri_video/admin'); ?>" class="gv-btn gv-btn--soft gv-btn--sm">
-                    <i class="fas fa-layer-group"></i> Kelola Video
+                    <i class="fas fa-layer-group"></i> Kelola Galeri
                 </a>
             <?php endif; ?>
         </div>
@@ -40,7 +42,7 @@ $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
                 Dilihat oleh <?= number_format($gv_total, 0, ',', '.'); ?> orang
             </h1>
             <p class="gv-history-head__subtitle">
-                Video:
+                <?= $gv_is_photo ? 'Foto' : 'Video'; ?>:
                 <a href="<?= $gv_detail_url; ?>"><?= html_escape($video->judul); ?></a>
                 <?php if ($gv_is_admin): ?>
                     <span class="gv-badge <?= ((int) $video->status === 1) ? 'gv-badge--ok' : 'gv-badge--off'; ?>">
@@ -63,9 +65,9 @@ $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
             <div class="gv-empty">
                 <i class="fas fa-user-clock"></i>
                 <div class="gv-empty__title">Belum ada penonton</div>
-                <div>Belum ada pengguna yang membuka video ini.</div>
+                <div>Belum ada pengguna yang membuka media ini.</div>
                 <a href="<?= $gv_detail_url; ?>" class="gv-btn gv-btn--play mt-3">
-                    <i class="fas fa-play"></i> Tonton Video
+                    <i class="fas <?= $gv_is_photo ? 'fa-image' : 'fa-play'; ?>"></i> <?= $gv_is_photo ? 'Lihat Foto' : 'Tonton Video'; ?>
                 </a>
             </div>
         </div>
@@ -90,7 +92,7 @@ $gv_detail_url = site_url('galeri_video/detail/' . (int) $video->id);
                         <div class="gv-viewers-row__main">
                             <div class="gv-viewers-row__name"><?= html_escape($gv_viewer_name); ?></div>
                             <div class="gv-viewers-row__meta">
-                                <span><i class="fas fa-clock"></i> Terakhir menonton <?= html_escape(galeri_video_relative_time($gv_viewer->watched_at)); ?></span>
+                                <span><i class="fas fa-clock"></i> Terakhir <?= $gv_is_photo ? 'melihat' : 'menonton'; ?> <?= html_escape(galeri_video_relative_time($gv_viewer->watched_at)); ?></span>
                                 <span><i class="fas fa-calendar-alt"></i> Pertama <?= html_escape(galeri_video_tanggal($gv_viewer->first_watched_at)); ?></span>
                             </div>
                         </div>

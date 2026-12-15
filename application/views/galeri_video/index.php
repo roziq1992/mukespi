@@ -9,13 +9,17 @@ $gv_page = isset($page) ? (int) $page : 1;
 $gv_pages = $gv_per > 0 ? (int) ceil($gv_total / $gv_per) : 1;
 $gv_q = isset($filters['q']) ? $filters['q'] : '';
 $gv_kat = isset($filters['kategori']) ? $filters['kategori'] : '';
-$gv_has_filter = ($gv_q !== '' || $gv_kat !== '');
+$gv_jenis = isset($filters['jenis']) ? $filters['jenis'] : '';
+$gv_has_filter = ($gv_q !== '' || $gv_kat !== '' || $gv_jenis !== '');
 $gv_is_admin = !empty($is_admin);
 
-$gv_chip_url = function ($kategori) use ($gv_q) {
+$gv_filter_url = function ($jenis, $kategori) use ($gv_q) {
     $params = array();
     if ($gv_q !== '') {
         $params['q'] = $gv_q;
+    }
+    if ($jenis !== '') {
+        $params['jenis'] = $jenis;
     }
     if ($kategori !== '') {
         $params['kategori'] = $kategori;
@@ -26,6 +30,14 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
     }
     return $url;
 };
+
+$gv_chip_url = function ($kategori) use ($gv_filter_url, $gv_jenis) {
+    return $gv_filter_url($gv_jenis, $kategori);
+};
+
+$gv_jenis_url = function ($jenis) use ($gv_filter_url, $gv_kat) {
+    return $gv_filter_url($jenis, $gv_kat);
+};
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/galeri_video.css'); ?>">
 
@@ -34,18 +46,16 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
     <section class="gv-hero">
         <div class="gv-hero__inner">
             <div>
-                <span class="gv-eyebrow"><i class="fas fa-play-circle"></i> Galeri Video</span>
-                <h1 class="gv-hero__title">Galeri Video RS Airlangga</h1>
+                <span class="gv-eyebrow"><i class="fas fa-photo-video"></i> Galeri Video dan Foto</span>
+                <h1 class="gv-hero__title">Galeri Video dan Foto RS Airlangga</h1>
                 <p class="gv-hero__subtitle">
-                    Kumpulan video edukasi, sosialisasi, dan dokumentasi kegiatan.
-                    Tonton langsung di halaman ini atau buka halaman video untuk melihat
-                    deskripsi dan video lainnya.
+                    Kumpulan video edukasi, sosialisasi, dokumentasi kegiatan, dan foto.
                 </p>
             </div>
             <div class="gv-stats">
                 <div class="gv-stat">
                     <div class="gv-stat__value"><?= number_format($gv_total, 0, ',', '.'); ?></div>
-                    <div class="gv-stat__label">Video Aktif</div>
+                    <div class="gv-stat__label">Media Aktif</div>
                 </div>
                 <div class="gv-stat">
                     <div class="gv-stat__value"><?= number_format(count($categories), 0, ',', '.'); ?></div>
@@ -60,11 +70,14 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
             <div class="gv-search__field">
                 <i class="fas fa-search"></i>
                 <input type="text" name="q" class="gv-search__input"
-                       placeholder="Cari judul atau deskripsi video..."
+                       placeholder="Cari judul atau deskripsi media..."
                        value="<?= html_escape($gv_q); ?>">
             </div>
             <?php if ($gv_kat !== ''): ?>
                 <input type="hidden" name="kategori" value="<?= html_escape($gv_kat); ?>">
+            <?php endif; ?>
+            <?php if ($gv_jenis !== ''): ?>
+                <input type="hidden" name="jenis" value="<?= html_escape($gv_jenis); ?>">
             <?php endif; ?>
             <button type="submit" class="gv-btn gv-btn--primary">Cari</button>
             <?php if ($gv_has_filter): ?>
@@ -78,13 +91,31 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
             </a>
             <?php if ($gv_is_admin): ?>
                 <a href="<?= site_url('galeri_video/admin'); ?>" class="gv-btn gv-btn--soft gv-btn--sm">
-                    <i class="fas fa-layer-group"></i> Kelola Video
+                    <i class="fas fa-layer-group"></i> Kelola Galeri
                 </a>
-                <a href="<?= site_url('galeri_video/tambah'); ?>" class="gv-btn gv-btn--primary gv-btn--sm">
-                    <i class="fas fa-plus"></i> Tambah Video
+                <a href="<?= site_url('galeri_video/tambah?jenis=video'); ?>" class="gv-btn gv-btn--primary gv-btn--sm">
+                    <i class="fas fa-video"></i> Tambah Video
+                </a>
+                <a href="<?= site_url('galeri_video/tambah?jenis=foto'); ?>" class="gv-btn gv-btn--soft gv-btn--sm">
+                    <i class="fas fa-image"></i> Tambah Foto
                 </a>
             <?php endif; ?>
         </div>
+    </div>
+
+    <div class="gv-typebar" aria-label="Filter jenis media">
+        <a class="gv-catchip <?= $gv_jenis === '' ? 'is-active' : ''; ?>"
+           href="<?= html_escape($gv_jenis_url('')); ?>">
+            <i class="fas fa-th-large"></i> Semua
+        </a>
+        <a class="gv-catchip <?= $gv_jenis === 'video' ? 'is-active' : ''; ?>"
+           href="<?= html_escape($gv_jenis_url('video')); ?>">
+            <i class="fas fa-video"></i> Video
+        </a>
+        <a class="gv-catchip <?= $gv_jenis === 'foto' ? 'is-active' : ''; ?>"
+           href="<?= html_escape($gv_jenis_url('foto')); ?>">
+            <i class="fas fa-image"></i> Foto
+        </a>
     </div>
 
     <?php if (!empty($categories)): ?>
@@ -112,7 +143,7 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
     <div class="gv-resultbar">
         <div>
             <strong><?= number_format($gv_total, 0, ',', '.'); ?></strong>
-            video ditemukan
+            media ditemukan
             <?php if ($gv_has_filter): ?>
                 &middot; halaman <?= (int) $gv_page; ?> dari <?= (int) $gv_pages; ?>
             <?php endif; ?>
@@ -121,6 +152,9 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
             <div class="gv-chips">
                 <?php if ($gv_q !== ''): ?>
                     <span class="gv-chip"><i class="fas fa-quote-left"></i> <?= html_escape($gv_q); ?></span>
+                <?php endif; ?>
+                <?php if ($gv_jenis !== ''): ?>
+                    <span class="gv-chip"><i class="fas <?= $gv_jenis === 'foto' ? 'fa-image' : 'fa-video'; ?>"></i> <?= html_escape(galeri_video_jenis_label($gv_jenis)); ?></span>
                 <?php endif; ?>
                 <?php if ($gv_kat !== ''): ?>
                     <span class="gv-chip"><i class="fas fa-tag"></i> <?= html_escape($gv_kat); ?></span>
@@ -132,19 +166,19 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
     <?php if (empty($videos)): ?>
         <div class="gv-panel">
             <div class="gv-empty">
-                <i class="fas fa-video-slash"></i>
+                <i class="fas fa-photo-video"></i>
                 <?php if ($gv_has_filter): ?>
-                    <div class="gv-empty__title">Tidak ada video yang cocok</div>
-                    <div>Ubah kata kunci atau kategori, lalu coba lagi.</div>
+                    <div class="gv-empty__title">Tidak ada media yang cocok</div>
+                    <div>Ubah kata kunci, kategori, atau jenis media, lalu coba lagi.</div>
                     <a href="<?= site_url('galeri_video'); ?>" class="gv-btn gv-btn--ghost mt-3">
                         <i class="fas fa-undo"></i> Tampilkan Semua
                     </a>
                 <?php else: ?>
-                    <div class="gv-empty__title">Belum ada video</div>
-                    <div>Galeri video sedang diisi oleh pengelola. Silakan kembali beberapa saat lagi.</div>
+                    <div class="gv-empty__title">Belum ada media</div>
+                    <div>Galeri video dan foto sedang diisi oleh pengelola. Silakan kembali beberapa saat lagi.</div>
                     <?php if ($gv_is_admin): ?>
                         <a href="<?= site_url('galeri_video/tambah'); ?>" class="gv-btn gv-btn--primary mt-3">
-                            <i class="fas fa-plus"></i> Tambah Video Pertama
+                            <i class="fas fa-plus"></i> Tambah Media Pertama
                         </a>
                     <?php endif; ?>
                 <?php endif; ?>
@@ -154,9 +188,11 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
         <div class="gv-grid">
             <?php foreach ($videos as $row): ?>
                 <?php
-                    $gv_parsed = galeri_video_parse($row->url_video);
+                    $gv_row_jenis = galeri_video_jenis($row);
+                    $gv_row_is_photo = ($gv_row_jenis === 'foto');
+                    $gv_parsed = galeri_video_parse($row->url_video, $gv_row_jenis);
                     $gv_thumb_html = galeri_video_thumbnail_img($row, array('alt' => $row->judul));
-                    $gv_can_play = !empty($gv_parsed['supported']);
+                    $gv_can_play = !$gv_row_is_photo && !empty($gv_parsed['supported']);
                     $gv_detail_url = site_url('galeri_video/detail/' . (int) $row->id);
                     $gv_title = (string) $row->judul;
                     $gv_embed = $gv_parsed['embed_url'];
@@ -179,21 +215,21 @@ $gv_chip_url = function ($kategori) use ($gv_q) {
                             <?php if ($gv_thumb_html !== ''): ?>
                                 <?= $gv_thumb_html; ?>
                             <?php else: ?>
-                                <span class="gv-card__placeholder"><i class="fas fa-film"></i></span>
+                                <span class="gv-card__placeholder"><i class="fas <?= $gv_row_is_photo ? 'fa-image' : 'fa-film'; ?>"></i></span>
                             <?php endif; ?>
-                            <span class="gv-card__source"><?= html_escape(galeri_video_sumber_label($row->sumber)); ?></span>
-                            <span class="gv-card__play <?= $gv_can_play ? '' : 'gv-card__play--link'; ?>">
-                                <i class="fas <?= $gv_can_play ? 'fa-play' : 'fa-link'; ?>"></i>
+                            <span class="gv-card__source"><?= html_escape(galeri_video_sumber_label($row->sumber, $gv_jenis)); ?></span>
+                            <span class="gv-card__play <?= $gv_can_play ? '' : ($gv_row_is_photo ? 'gv-card__play--photo' : 'gv-card__play--link'); ?>">
+                                <i class="fas <?= $gv_can_play ? 'fa-play' : ($gv_row_is_photo ? 'fa-image' : 'fa-link'); ?>"></i>
                             </span>
                         </a>
                     </div>
                     <div class="gv-card__body">
-                        <span class="gv-card__avatar"><i class="fas fa-play"></i></span>
+                        <span class="gv-card__avatar <?= $gv_row_is_photo ? 'gv-card__avatar--photo' : ''; ?>"><i class="fas <?= $gv_row_is_photo ? 'fa-image' : 'fa-play'; ?>"></i></span>
                         <div class="gv-card__info">
                             <h3 class="gv-card__title">
                                 <a href="<?= $gv_detail_url; ?>"><?= html_escape($row->judul); ?></a>
                             </h3>
-                            <div class="gv-card__byline">Galeri Video</div>
+                            <div class="gv-card__byline">Galeri Video dan Foto</div>
                             <div class="gv-card__meta">
                                 <?php if (!empty($row->kategori)): ?>
                                     <span><i class="fas fa-tag"></i> <?= html_escape($row->kategori); ?></span>

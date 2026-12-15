@@ -205,17 +205,39 @@ function galeri_video_direct_type($url)
 }
 
 /**
- * Parse URL video menjadi informasi sumber, embed, dan video langsung.
- *
- * @return array sumber, embed_url, video_url, video_mime, thumbnail_url, supported
+ * Deteksi URL gambar langsung berdasarkan ekstensi path URL.
  */
-function galeri_video_parse($url)
+function galeri_video_direct_image_type($url)
+{
+    $path = (string) parse_url($url, PHP_URL_PATH);
+    $ext = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+
+    $map = array(
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+        'gif'  => 'image/gif',
+        'webp' => 'image/webp',
+        'bmp'  => 'image/bmp',
+        'avif' => 'image/avif',
+    );
+
+    return isset($map[$ext]) ? $map[$ext] : '';
+}
+
+/**
+ * Parse URL video/foto menjadi informasi sumber dan URL media yang aman.
+ *
+ * @return array sumber, embed_url, video_url, video_mime, photo_url, thumbnail_url, supported
+ */
+function galeri_video_parse($url, $jenis = 'video')
 {
     $result = array(
         'sumber'        => 'invalid',
         'embed_url'     => '',
         'video_url'     => '',
         'video_mime'    => '',
+        'photo_url'     => '',
         'thumbnail_url' => '',
         'supported'     => FALSE,
     );
@@ -223,6 +245,36 @@ function galeri_video_parse($url)
     $safe = galeri_video_safe_url($url);
 
     if ($safe === '') {
+        return $result;
+    }
+
+    $jenis = strtolower(trim((string) $jenis));
+
+    if ($jenis === 'foto') {
+        $drive_id = galeri_video_drive_id($safe);
+
+        if ($drive_id !== '') {
+            $result['sumber'] = 'google_drive';
+            $result['photo_url'] = 'https://drive.google.com/thumbnail?id=' . rawurlencode($drive_id) . '&sz=w1600';
+            $result['thumbnail_url'] = 'https://drive.google.com/thumbnail?id=' . rawurlencode($drive_id) . '&sz=w640';
+            $result['supported'] = TRUE;
+
+            return $result;
+        }
+
+        $image_mime = galeri_video_direct_image_type($safe);
+
+        if ($image_mime !== '') {
+            $result['sumber'] = 'direct';
+            $result['photo_url'] = $safe;
+            $result['thumbnail_url'] = $safe;
+            $result['supported'] = TRUE;
+
+            return $result;
+        }
+
+        $result['sumber'] = 'link';
+
         return $result;
     }
 
@@ -267,17 +319,24 @@ function galeri_video_parse($url)
 /**
  * Label sumber untuk tampilan.
  */
-function galeri_video_sumber_label($sumber)
+function galeri_video_sumber_label($sumber, $jenis = 'video')
 {
+    $sumber = strtolower(trim((string) $sumber));
+    $jenis = strtolower(trim((string) $jenis));
+
+    if ($sumber === 'direct') {
+        return $jenis === 'foto' ? 'Gambar Langsung' : 'Video Langsung';
+    }
+
+    if ($sumber === 'link') {
+        return $jenis === 'foto' ? 'Tautan Foto' : 'Tautan Luar';
+    }
+
     $map = array(
         'youtube'      => 'YouTube',
         'google_drive' => 'Google Drive',
-        'direct'       => 'Video Langsung',
-        'link'         => 'Tautan Luar',
         'invalid'      => 'Tidak Valid',
     );
-
-    $sumber = strtolower(trim((string) $sumber));
 
     return isset($map[$sumber]) ? $map[$sumber] : 'Lainnya';
 }
@@ -307,6 +366,32 @@ function galeri_video_field($video, $key, $default = '')
 }
 
 /**
+ * Jenis media: video atau foto.
+ */
+function galeri_video_jenis($video)
+{
+    $jenis = strtolower(trim((string) galeri_video_field($video, 'jenis', 'video')));
+
+    return $jenis === 'foto' ? 'foto' : 'video';
+}
+
+/**
+ * Apakah media ini foto.
+ */
+function galeri_video_is_photo($video)
+{
+    return galeri_video_jenis($video) === 'foto';
+}
+
+/**
+ * Label jenis media.
+ */
+function galeri_video_jenis_label($jenis)
+{
+    return strtolower(trim((string) $jenis)) === 'foto' ? 'Foto' : 'Video';
+}
+
+/**
  * Daftar URL thumbnail yang bisa dicoba, berurutan.
  *
  * Thumbnail Google Drive bisa 404 bila file belum dibagikan publik atau
@@ -316,13 +401,14 @@ function galeri_video_field($video, $key, $default = '')
 function galeri_video_thumbnail_sources($video)
 {
     $sources = array();
+    $jenis = galeri_video_jenis($video);
     $custom = galeri_video_safe_url(galeri_video_field($video, 'thumbnail_url'));
 
     if ($custom !== '') {
         $sources[] = $custom;
     }
 
-    $parsed = galeri_video_parse(galeri_video_field($video, 'url_video'));
+    $parsed = galeri_video_parse(galeri_video_field($video, 'url_video'), $jenis);
 
     if ($parsed['sumber'] === 'google_drive') {
         $drive_id = galeri_video_drive_id(galeri_video_field($video, 'url_video'));
@@ -332,8 +418,45 @@ function galeri_video_thumbnail_sources($video)
             $sources[] = 'https://lh3.googleusercontent.com/d/' . rawurlencode($drive_id) . '=w640';
             $sources[] = 'https://drive.google.com/thumbnail?authuser=0&sz=w640&id=' . rawurlencode($drive_id);
         }
-    } elseif ($parsed['thumbnail_url'] !== '') {
+    } elseif (!empty($parsed['thumbnail_url'])) {
         $sources[] = $parsed['thumbnail_url'];
+    }
+
+    $unique = array();
+    foreach ($sources as $source) {
+        if ($source !== '' && !in_array($source, $unique, TRUE)) {
+            $unique[] = $source;
+        }
+    }
+
+    return $unique;
+}
+
+/**
+ * Daftar URL foto yang bisa dicoba, berurutan.
+ */
+function galeri_video_photo_sources($video)
+{
+    $sources = array();
+    $url = galeri_video_field($video, 'url_video');
+    $parsed = galeri_video_parse($url, 'foto');
+
+    if ($parsed['sumber'] === 'google_drive') {
+        $drive_id = galeri_video_drive_id($url);
+
+        if ($drive_id !== '') {
+            $sources[] = 'https://drive.google.com/thumbnail?id=' . rawurlencode($drive_id) . '&sz=w1600';
+            $sources[] = 'https://lh3.googleusercontent.com/d/' . rawurlencode($drive_id) . '=w1600';
+            $sources[] = 'https://drive.google.com/thumbnail?authuser=0&sz=w1600&id=' . rawurlencode($drive_id);
+        }
+    } elseif ($parsed['sumber'] === 'direct' && $parsed['photo_url'] !== '') {
+        $sources[] = $parsed['photo_url'];
+    }
+
+    $custom = galeri_video_safe_url(galeri_video_field($video, 'thumbnail_url'));
+
+    if ($custom !== '') {
+        $sources[] = $custom;
     }
 
     $unique = array();
@@ -360,16 +483,16 @@ function galeri_video_thumbnail_url($video)
  * Render tag <img> thumbnail dengan fallback berantai dan placeholder lokal.
  * Bila semua URL gagal, gambar diganti placeholder agar tidak ada ikon rusak.
  */
-function galeri_video_thumbnail_img($video, $attrs = array())
+function galeri_video_image_tag($sources, $attrs = array())
 {
-    $sources = galeri_video_thumbnail_sources($video);
+    $sources = array_values((array) $sources);
 
     if (empty($sources)) {
         return '';
     }
 
     $src = array_shift($sources);
-    $alt = isset($attrs['alt']) ? $attrs['alt'] : galeri_video_field($video, 'judul', 'Video');
+    $alt = isset($attrs['alt']) ? $attrs['alt'] : 'Media';
     $class = isset($attrs['class']) ? $attrs['class'] : 'gv-thumb';
     $loading = isset($attrs['loading']) ? $attrs['loading'] : 'lazy';
     $placeholder = base_url('assets/img/galeri-video-placeholder.svg');
@@ -390,12 +513,56 @@ function galeri_video_thumbnail_img($video, $attrs = array())
         . ' onerror="' . html_escape($onerror) . '">';
 }
 
+function galeri_video_thumbnail_img($video, $attrs = array())
+{
+    $attrs = array_merge(array(
+        'alt'   => galeri_video_field($video, 'judul', 'Media'),
+        'class' => 'gv-thumb',
+    ), $attrs);
+
+    return galeri_video_image_tag(galeri_video_thumbnail_sources($video), $attrs);
+}
+
+/**
+ * Render gambar foto aman dengan fallback berantai dan placeholder lokal.
+ */
+function galeri_video_photo($video, $attrs = array())
+{
+    $sources = galeri_video_photo_sources($video);
+    $judul = galeri_video_field($video, 'judul', 'Foto');
+
+    if (!empty($sources)) {
+        $attrs = array_merge(array(
+            'alt'   => $judul,
+            'class' => 'gv-photo__img',
+        ), $attrs);
+
+        return '<div class="gv-photo">' . galeri_video_image_tag($sources, $attrs) . '</div>';
+    }
+
+    $safe = galeri_video_safe_url(galeri_video_field($video, 'url_video'));
+
+    if ($safe !== '') {
+        return '<div class="gv-player-fallback">'
+            . '<div class="gv-player-fallback__icon"><i class="fas fa-image"></i></div>'
+            . '<p>Foto ini belum dapat ditampilkan langsung di halaman. Buka tautan sumbernya.</p>'
+            . '<a class="gv-btn gv-btn--primary" href="' . html_escape($safe) . '" target="_blank" rel="noopener noreferrer">Buka Tautan Foto</a>'
+            . '</div>';
+    }
+
+    return '<div class="gv-player-fallback"><p>Tautan foto tidak tersedia atau tidak valid.</p></div>';
+}
+
 /**
  * Render player aman (iframe embed atau tag <video>).
  * URL mentah tidak pernah dimasukkan tanpa html_escape().
  */
 function galeri_video_player($video, $attrs = array())
 {
+    if (galeri_video_is_photo($video)) {
+        return galeri_video_photo($video);
+    }
+
     $url = galeri_video_field($video, 'url_video');
     $judul = galeri_video_field($video, 'judul', 'Video');
     $parsed = galeri_video_parse($url);

@@ -5,20 +5,24 @@
  */
 $gv_start = isset($start) ? (int) $start : 0;
 $gv_viewer_counts = isset($viewer_counts) ? $viewer_counts : array();
-$gv_has_filter = ($filters['q'] !== '');
+$gv_jenis = isset($filters['jenis']) ? $filters['jenis'] : '';
+$gv_has_filter = ($filters['q'] !== '' || $gv_jenis !== '');
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/galeri_video.css'); ?>">
 
 <div class="gv-page">
 
     <div class="gv-adminbar">
-        <h1 class="gv-adminbar__title"><i class="fas fa-layer-group"></i> Kelola Galeri Video</h1>
+        <h1 class="gv-adminbar__title"><i class="fas fa-layer-group"></i> Kelola Galeri Video dan Foto</h1>
         <div class="gv-adminbar__actions">
             <a href="<?= site_url('galeri_video'); ?>" class="gv-btn gv-btn--ghost gv-btn--sm">
                 <i class="fas fa-eye"></i> Lihat Katalog
             </a>
-            <a href="<?= site_url('galeri_video/tambah'); ?>" class="gv-btn gv-btn--primary gv-btn--sm">
-                <i class="fas fa-plus"></i> Tambah Video
+            <a href="<?= site_url('galeri_video/tambah?jenis=video'); ?>" class="gv-btn gv-btn--primary gv-btn--sm">
+                <i class="fas fa-video"></i> Tambah Video
+            </a>
+            <a href="<?= site_url('galeri_video/tambah?jenis=foto'); ?>" class="gv-btn gv-btn--soft gv-btn--sm">
+                <i class="fas fa-image"></i> Tambah Foto
             </a>
         </div>
     </div>
@@ -39,9 +43,14 @@ $gv_has_filter = ($filters['q'] !== '');
                 <div class="gv-search__field">
                     <i class="fas fa-search"></i>
                     <input type="text" name="q" class="gv-search__input"
-                           placeholder="Cari judul atau deskripsi video…"
+                           placeholder="Cari judul atau deskripsi media..."
                            value="<?= html_escape($filters['q']); ?>">
                 </div>
+                <select name="jenis" class="gv-input gv-search__select" aria-label="Filter jenis media">
+                    <option value="">Semua jenis</option>
+                    <option value="video" <?= $gv_jenis === 'video' ? 'selected' : ''; ?>>Video</option>
+                    <option value="foto" <?= $gv_jenis === 'foto' ? 'selected' : ''; ?>>Foto</option>
+                </select>
                 <button type="submit" class="gv-btn gv-btn--primary">Cari</button>
                 <?php if ($gv_has_filter): ?>
                     <a href="<?= site_url('galeri_video/admin'); ?>" class="gv-btn gv-btn--ghost">Reset</a>
@@ -53,7 +62,7 @@ $gv_has_filter = ($filters['q'] !== '');
     <div class="gv-resultbar">
         <div>
             <strong><?= number_format((int) $total_rows, 0, ',', '.'); ?></strong>
-            video terdaftar
+            media terdaftar
             <?php if ($gv_has_filter): ?>
                 &middot; halaman <?= (int) $page; ?>
             <?php endif; ?>
@@ -63,15 +72,15 @@ $gv_has_filter = ($filters['q'] !== '');
     <div class="gv-panel">
         <?php if (empty($videos)): ?>
             <div class="gv-empty">
-                <i class="fas fa-video-slash"></i>
+                <i class="fas fa-photo-video"></i>
                 <?php if ($gv_has_filter): ?>
-                    <div class="gv-empty__title">Tidak ada video yang cocok</div>
-                    <div>Ubah kata kunci atau reset pencarian.</div>
+                    <div class="gv-empty__title">Tidak ada media yang cocok</div>
+                    <div>Ubah kata kunci atau jenis media, lalu coba lagi.</div>
                 <?php else: ?>
-                    <div class="gv-empty__title">Belum ada video</div>
-                    <div>Tambahkan video pertama untuk mulai mengisi galeri.</div>
+                    <div class="gv-empty__title">Belum ada media</div>
+                    <div>Tambahkan video atau foto pertama untuk mulai mengisi galeri.</div>
                     <a href="<?= site_url('galeri_video/tambah'); ?>" class="gv-btn gv-btn--primary mt-3">
-                        <i class="fas fa-plus"></i> Tambah Video
+                        <i class="fas fa-plus"></i> Tambah Media
                     </a>
                 <?php endif; ?>
             </div>
@@ -83,6 +92,7 @@ $gv_has_filter = ($filters['q'] !== '');
                             <th style="width:48px;">No</th>
                             <th style="width:96px;">Thumbnail</th>
                             <th>Judul</th>
+                            <th style="width:80px;">Jenis</th>
                             <th>Sumber</th>
                             <th>Kategori</th>
                             <th>Status</th>
@@ -96,8 +106,10 @@ $gv_has_filter = ($filters['q'] !== '');
                         <?php $gv_no = $gv_start + 1; ?>
                         <?php foreach ($videos as $row): ?>
                             <?php
+                                $gv_row_jenis = galeri_video_jenis($row);
+                                $gv_row_is_photo = ($gv_row_jenis === 'foto');
                                 $gv_thumb_html = galeri_video_thumbnail_img($row, array('class' => 'gv-table__thumb', 'alt' => $row->judul));
-                                $gv_parsed = galeri_video_parse($row->url_video);
+                                $gv_parsed = galeri_video_parse($row->url_video, $gv_row_jenis);
                             ?>
                             <tr>
                                 <td><?= (int) $gv_no++; ?></td>
@@ -105,7 +117,7 @@ $gv_has_filter = ($filters['q'] !== '');
                                     <?php if ($gv_thumb_html !== ''): ?>
                                         <?= $gv_thumb_html; ?>
                                     <?php else: ?>
-                                        <span class="gv-table__thumb gv-table__thumb--empty"><i class="fas fa-film"></i></span>
+                                        <span class="gv-table__thumb gv-table__thumb--empty"><i class="fas <?= $gv_row_is_photo ? 'fa-image' : 'fa-film'; ?>"></i></span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
@@ -119,9 +131,12 @@ $gv_has_filter = ($filters['q'] !== '');
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <span class="gv-badge gv-badge--soft"><?= html_escape(galeri_video_sumber_label($row->sumber)); ?></span>
+                                    <span class="gv-badge <?= $gv_row_is_photo ? 'gv-badge--source' : 'gv-badge--soft'; ?>"><?= html_escape(galeri_video_jenis_label($gv_row_jenis)); ?></span>
+                                </td>
+                                <td>
+                                    <span class="gv-badge gv-badge--soft"><?= html_escape(galeri_video_sumber_label($row->sumber, $gv_row_jenis)); ?></span>
                                     <?php if (empty($gv_parsed['supported'])): ?>
-                                        <span class="gv-table__meta" title="Tidak dapat diputar langsung">Tautan luar</span>
+                                        <span class="gv-table__meta" title="<?= $gv_row_is_photo ? 'Tidak dapat ditampilkan langsung' : 'Tidak dapat diputar langsung'; ?>">Tautan luar</span>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= !empty($row->kategori) ? html_escape($row->kategori) : '-'; ?></td>
@@ -152,7 +167,7 @@ $gv_has_filter = ($filters['q'] !== '');
                                             </button>
                                         </form>
                                         <form action="<?= site_url('galeri_video/hapus/' . (int) $row->id); ?>" method="post"
-                                              style="display:inline;" onsubmit="return confirm('Hapus video ini dari galeri?');">
+                                              style="display:inline;" onsubmit="return confirm('Hapus <?= $gv_row_is_photo ? 'foto' : 'video'; ?> ini dari galeri?');">
                                             <?= galeri_video_csrf_field(); ?>
                                             <button type="submit" class="gv-btn gv-btn--danger gv-btn--sm">
                                                 <i class="fas fa-trash"></i> Hapus
