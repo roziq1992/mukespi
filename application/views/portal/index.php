@@ -34,6 +34,8 @@
 .portal-siasset .portal-icon { background:linear-gradient(135deg,#7c3aed,#5b21b6); }
 /* E-Library - Portal Penemuan Literatur */
 .portal-elibrary .portal-icon { background:linear-gradient(135deg,#1b7a6b,#0f4f45); }
+/* Galeri Video - Kumpulan Video Edukasi & Dokumentasi */
+.portal-galeri .portal-icon { background:linear-gradient(135deg,#b83227,#7b241c); }
 .portal-new-link {
     display:inline-flex;
     align-items:center;
@@ -127,6 +129,16 @@
             <h3>E-LIBRARY</h3>
             <p>Portal penemuan literatur untuk telaah dan pengembangan mutu.</p>
             <span class="portal-open">Buka sistem <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <?php } ?>
+
+        <?php $can_galeri_video = is_menu_accessible('galeri_video'); if ($can_galeri_video || $is_survior) { ?>
+        <!-- GALERI VIDEO -->
+        <a class="portal-card portal-galeri<?php echo ($is_survior && !$can_galeri_video) ? ' portal-disabled' : ''; ?>" href="<?php echo site_url('galeri_video'); ?>">
+            <span class="portal-icon"><i class="fas fa-video"></i></span>
+            <h3>GALERI VIDEO</h3>
+            <p>Kumpulan video edukasi, sosialisasi, dan dokumentasi kegiatan.</p>
+            <span class="portal-open">Buka galeri <i class="fas fa-arrow-right"></i></span>
         </a>
         <?php } ?>
 

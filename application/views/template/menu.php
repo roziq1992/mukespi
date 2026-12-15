@@ -154,6 +154,7 @@
     .icon-monitoring   { background: linear-gradient(135deg, #16a085, #0e6655); }
     .icon-pegawai      { background: linear-gradient(135deg, #4f46e5, #312e81); }
     .icon-elibrary     { background: linear-gradient(135deg, #1b7a6b, #0f4f45); }
+    .icon-galeri       { background: linear-gradient(135deg, #b83227, #7b241c); }
 
     /* 1. Paksa Modal & Backdrop Bootstrap selalu berada di z-index paling atas */
     .modal-backdrop {
@@ -395,6 +396,29 @@
             <a class="collapse-item" href="<?=base_url();?>index.php/e_library/source"><i class="fas fa-bookmark"></i> Kelola Sumber</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/e_library/subject"><i class="fas fa-tags"></i> Kelola Subjek</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/e_library/access_log"><i class="fas fa-chart-line"></i> Log Akses</a>
+            <?php } ?>
+        </div>
+    </div>
+</li>
+<?php } ?>
+
+<!-- ================= GALERI VIDEO ================= -->
+<?php if (is_menu_accessible('galeri_video')) { ?>
+<li class="nav-item">
+    <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseGaleriVideo"
+       aria-expanded="false" aria-controls="collapseGaleriVideo"
+       data-tooltip="true" data-placement="right"
+       title="Galeri Video - Kumpulan Video Edukasi & Dokumentasi">
+        <i class="nav-icon-badge icon-galeri fas fa-video"></i>
+        <span>GALERI VIDEO</span>
+    </a>
+    <div id="collapseGaleriVideo" class="collapse" aria-labelledby="headingGaleriVideo" data-parent="#accordionSidebar">
+        <div class="bg-white py-2 collapse-inner rounded">
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video"><i class="fas fa-th-large"></i> Daftar Video</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/riwayat"><i class="fas fa-history"></i> Riwayat Tonton</a>
+            <?php if ((int)$this->session->userdata('role_id') === 1) { ?>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/admin"><i class="fas fa-layer-group"></i> Kelola Video</a>
+            <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah"><i class="fas fa-plus"></i> Tambah Video</a>
             <?php } ?>
         </div>
     </div>

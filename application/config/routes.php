@@ -73,6 +73,26 @@ $route['insiden/hapus_insiden_k3rs/(:num)'] = 'insiden/hapus_insiden_k3rs/$1';
 // Profil pengguna (nama, avatar, password)
 $route['profile'] = 'profile/index';
 
+// Galeri Video — katalog (login) & pengelolaan (admin)
+$route['galeri_video'] = 'galeri_video/index';
+$route['galeri_video/detail/(:num)'] = 'galeri_video/detail/$1';
+$route['galeri_video/admin'] = 'galeri_video/admin';
+$route['galeri_video/tambah'] = 'galeri_video/tambah';
+$route['galeri_video/simpan'] = 'galeri_video/simpan';
+$route['galeri_video/ubah/(:num)'] = 'galeri_video/ubah/$1';
+$route['galeri_video/update/(:num)'] = 'galeri_video/update/$1';
+$route['galeri_video/hapus/(:num)'] = 'galeri_video/hapus/$1';
+$route['galeri_video/toggle/(:num)'] = 'galeri_video/toggle/$1';
+$route['galeri_video/preview'] = 'galeri_video/preview';
+$route['galeri_video/riwayat'] = 'galeri_video/riwayat';
+$route['galeri_video/history'] = 'galeri_video/riwayat';
+$route['galeri_video/riwayat/hapus/(:num)'] = 'galeri_video/riwayat_hapus/$1';
+$route['galeri_video/history/hapus/(:num)'] = 'galeri_video/riwayat_hapus/$1';
+$route['galeri_video/riwayat/bersihkan'] = 'galeri_video/riwayat_bersihkan';
+$route['galeri_video/history/bersihkan'] = 'galeri_video/riwayat_bersihkan';
+$route['galeri_video/penonton/(:num)'] = 'galeri_video/penonton/$1';
+$route['galeri_video/viewers/(:num)'] = 'galeri_video/penonton/$1';
+
 // Manajemen User & Role Menu Akses (admin)
 $route['users'] = 'users/index';
 $route['users/create'] = 'users/create';

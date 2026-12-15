@@ -1,0 +1,311 @@
+<?php
+/**
+ * Galeri Video — form tambah/ubah.
+ * Render oleh Galeri_video::tambah() & Galeri_video::ubah().
+ *
+ * Variabel:
+ *  - $video      : object video (NULL saat tambah)
+ *  - $action     : URL form
+ *  - $cancel_url : URL kembali
+ */
+$video = isset($video) ? $video : NULL;
+
+$val = function ($field, $default = '') use ($video) {
+    if ($video && isset($video->$field)) {
+        return $video->$field;
+    }
+    return $default;
+};
+
+$gv_status = (int) set_value('status', (int) $val('status', 1));
+?>
+<link rel="stylesheet" href="<?= base_url('assets/css/galeri_video.css'); ?>">
+
+<div class="gv-page">
+
+    <div class="gv-adminbar">
+        <h1 class="gv-adminbar__title">
+            <i class="fas fa-<?= $video ? 'pen' : 'plus'; ?>"></i>
+            <?= $video ? 'Ubah Video' : 'Tambah Video'; ?>
+        </h1>
+        <div class="gv-adminbar__actions">
+            <a href="<?= $cancel_url; ?>" class="gv-btn gv-btn--ghost gv-btn--sm">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </a>
+        </div>
+    </div>
+
+    <?php
+        $flash = $this->session->flashdata('message');
+        if ($flash <> '') {
+            echo $flash;
+        }
+    ?>
+
+    <form action="<?= $action; ?>" method="post" autocomplete="off">
+        <?= galeri_video_csrf_field(); ?>
+
+        <div class="row">
+            <div class="col-xl-7 col-lg-7">
+                <div class="gv-panel mb-3">
+                    <div class="gv-panel__head">
+                        <h2 class="gv-panel__title"><i class="fas fa-info-circle"></i> Informasi Video</h2>
+                    </div>
+                    <div class="gv-panel__body">
+                        <div class="gv-field">
+                            <label class="gv-label" for="gv_judul">Judul <span class="gv-required">*</span></label>
+                            <input type="text" id="gv_judul" name="judul" class="gv-input" maxlength="255"
+                                   value="<?= set_value('judul', $val('judul')); ?>"
+                                   placeholder="Judul video">
+                            <?= form_error('judul', '<div class="gv-error">', '</div>'); ?>
+                        </div>
+
+                        <div class="gv-field">
+                            <label class="gv-label" for="gv_deskripsi">Deskripsi</label>
+                            <textarea id="gv_deskripsi" name="deskripsi" class="gv-input" rows="5"
+                                      placeholder="Ringkasan singkat isi video"><?= set_value('deskripsi', $val('deskripsi')); ?></textarea>
+                            <?= form_error('deskripsi', '<div class="gv-error">', '</div>'); ?>
+                        </div>
+
+                        <div class="gv-field">
+                            <label class="gv-label" for="gv_url">URL Video <span class="gv-required">*</span></label>
+                            <input type="url" id="gv_url" name="url_video" class="gv-input" maxlength="1000"
+                                   value="<?= set_value('url_video', $val('url_video')); ?>"
+                                   placeholder="https://drive.google.com/file/d/FILE_ID/view atau https://youtu.be/VIDEO_ID">
+                            <?= form_error('url_video', '<div class="gv-error">', '</div>'); ?>
+                            <div class="gv-help">
+                                <i class="fas fa-link"></i>
+                                Tempelkan <strong>tautan video</strong> (Google Drive, YouTube, atau tautan langsung
+                                mp4/webm/ogg). <strong>Bukan upload berkas</strong> &mdash; tidak ada file video yang disimpan di server.
+                                <br>
+                                <i class="fas fa-info-circle"></i>
+                                Google Drive: bagikan file dengan opsi <em>&ldquo;Anyone with the link&rdquo;</em>.
+                                YouTube: video harus mengizinkan embed dan tidak dibatasi usia.
+                            </div>
+                        </div>
+
+                        <div class="gv-grid2">
+                            <div class="gv-field">
+                                <label class="gv-label" for="gv_kategori">Kategori</label>
+                                <input type="text" id="gv_kategori" name="kategori" class="gv-input" maxlength="100"
+                                       value="<?= set_value('kategori', $val('kategori')); ?>"
+                                       placeholder="Contoh: Edukasi, Sosialisasi">
+                                <?= form_error('kategori', '<div class="gv-error">', '</div>'); ?>
+                            </div>
+                            <div class="gv-field">
+                                <label class="gv-label" for="gv_urutan">Urutan</label>
+                                <input type="number" id="gv_urutan" name="urutan" class="gv-input" min="0"
+                                       value="<?= (int) set_value('urutan', (int) $val('urutan', 0)); ?>">
+                                <?= form_error('urutan', '<div class="gv-error">', '</div>'); ?>
+                                <div class="gv-help">Angka kecil tampil lebih dahulu.</div>
+                            </div>
+                        </div>
+
+                        <div class="gv-field">
+                            <label class="gv-label" for="gv_thumbnail">URL Thumbnail (opsional)</label>
+                            <input type="url" id="gv_thumbnail" name="thumbnail_url" class="gv-input" maxlength="1000"
+                                   value="<?= set_value('thumbnail_url', $val('thumbnail_url')); ?>"
+                                   placeholder="https://contoh.com/gambar.jpg">
+                            <?= form_error('thumbnail_url', '<div class="gv-error">', '</div>'); ?>
+                            <div class="gv-help">
+                                Kosongkan untuk memakai thumbnail bawaan YouTube/Google Drive (bila tersedia).
+                                Hanya URL gambar, bukan upload.
+                                <br>
+                                Jika thumbnail Google Drive tidak tampil, pastikan file dibagikan
+                                <em>&ldquo;Anyone with the link&rdquo;</em> atau isi URL gambar manual.
+                            </div>
+                        </div>
+
+                        <div class="gv-field">
+                            <label class="gv-label" for="gv_status">Status</label>
+                            <select id="gv_status" name="status" class="gv-input">
+                                <option value="1" <?= ($gv_status === 1) ? 'selected' : ''; ?>>Aktif (tampil di galeri publik)</option>
+                                <option value="0" <?= ($gv_status === 0) ? 'selected' : ''; ?>>Nonaktif (disembunyikan)</option>
+                            </select>
+                            <?= form_error('status', '<div class="gv-error">', '</div>'); ?>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gv-panel mb-3">
+                    <div class="gv-panel__body">
+                        <button type="submit" class="gv-btn gv-btn--primary gv-btn--block">
+                            <i class="fas fa-save"></i> <?= $video ? 'Simpan Perubahan' : 'Simpan Video'; ?>
+                        </button>
+                        <a href="<?= $cancel_url; ?>" class="gv-btn gv-btn--ghost gv-btn--block mt-2">
+                            <i class="fas fa-times"></i> Batal
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-5 col-lg-5">
+                <div class="gv-panel mb-3 gv-panel--sticky">
+                    <div class="gv-panel__head">
+                        <h2 class="gv-panel__title"><i class="fas fa-eye"></i> Preview</h2>
+                        <span class="gv-badge gv-badge--soft" id="gvSourceLabel"></span>
+                    </div>
+                    <div class="gv-panel__body">
+                        <div id="gvPreview" class="gv-preview">
+                            <div class="gv-preview__empty">Masukkan URL video untuk melihat preview.</div>
+                        </div>
+                        <div class="gv-help mt-2">
+                            Preview dimuat otomatis saat URL berubah. Jika tautan tidak dikenali,
+                            video tetap disimpan sebagai tautan luar yang aman (tanpa iframe).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+window.addEventListener('load', function () {
+    var urlInput = document.getElementById('gv_url');
+    var thumbInput = document.getElementById('gv_thumbnail');
+    var preview = document.getElementById('gvPreview');
+    var sourceLabel = document.getElementById('gvSourceLabel');
+
+    if (!urlInput || !preview) return;
+
+    var previewUrl = <?= json_encode(site_url('galeri_video/preview')); ?>;
+    var placeholderUrl = <?= json_encode(base_url('assets/img/galeri-video-placeholder.svg')); ?>;
+    var timer = null;
+
+    function clearPreview() {
+        while (preview.firstChild) {
+            preview.removeChild(preview.firstChild);
+        }
+    }
+
+    function showMessage(message) {
+        clearPreview();
+        var box = document.createElement('div');
+        box.className = 'gv-preview__empty';
+        box.textContent = message;
+        preview.appendChild(box);
+    }
+
+    function buildIframe(src, title) {
+        var iframe = document.createElement('iframe');
+        iframe.className = 'gv-preview__frame';
+        iframe.setAttribute('src', src);
+        iframe.setAttribute('title', title || 'Preview video');
+        iframe.setAttribute('loading', 'lazy');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        iframe.setAttribute('allowfullscreen', '');
+        return iframe;
+    }
+
+    function buildVideo(src, mime, poster) {
+        var player = document.createElement('video');
+        player.className = 'gv-preview__video';
+        player.setAttribute('controls', '');
+        player.setAttribute('preload', 'metadata');
+        player.setAttribute('playsinline', '');
+        if (poster) {
+            player.setAttribute('poster', poster);
+        }
+
+        var source = document.createElement('source');
+        source.setAttribute('src', src);
+        if (mime) {
+            source.setAttribute('type', mime);
+        }
+        player.appendChild(source);
+
+        return player;
+    }
+
+    function render(data) {
+        if (sourceLabel) {
+            sourceLabel.textContent = data.label || '';
+        }
+
+        if (data.embed_url) {
+            clearPreview();
+            preview.appendChild(buildIframe(data.embed_url, 'Preview video'));
+            return;
+        }
+
+        if (data.video_url) {
+            clearPreview();
+            preview.appendChild(buildVideo(data.video_url, data.video_mime || '', data.thumbnail_url || ''));
+            return;
+        }
+
+        if (data.thumbnail_url) {
+            clearPreview();
+            var img = document.createElement('img');
+            img.className = 'gv-preview__image';
+            img.setAttribute('src', data.thumbnail_url);
+            img.setAttribute('alt', 'Preview thumbnail');
+            img.setAttribute('loading', 'lazy');
+            img.onerror = function () {
+                img.onerror = null;
+                img.src = placeholderUrl;
+            };
+            preview.appendChild(img);
+            return;
+        }
+
+        showMessage('Preview belum tersedia untuk tautan ini. Video tetap dapat disimpan sebagai tautan luar.');
+    }
+
+    function requestPreview() {
+        var url = urlInput.value.trim();
+        var thumb = thumbInput ? thumbInput.value.trim() : '';
+
+        if (!url) {
+            if (sourceLabel) sourceLabel.textContent = '';
+            showMessage('Masukkan URL video untuk melihat preview.');
+            return;
+        }
+
+        if (typeof window.fetch !== 'function') {
+            showMessage('Peramban tidak mendukung preview otomatis.');
+            return;
+        }
+
+        var endpoint = previewUrl + '?url=' + encodeURIComponent(url);
+        if (thumb) {
+            endpoint += '&thumbnail=' + encodeURIComponent(thumb);
+        }
+
+        fetch(endpoint, {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .then(render)
+            .catch(function () {
+                if (sourceLabel) sourceLabel.textContent = '';
+                showMessage('Preview tidak dapat dimuat. URL tetap akan divalidasi saat disimpan.');
+            });
+    }
+
+    function schedulePreview() {
+        if (timer) {
+            clearTimeout(timer);
+        }
+        timer = setTimeout(requestPreview, 450);
+    }
+
+    urlInput.addEventListener('input', schedulePreview);
+    urlInput.addEventListener('change', requestPreview);
+    if (thumbInput) {
+        thumbInput.addEventListener('change', requestPreview);
+    }
+
+    if (urlInput.value.trim() !== '') {
+        requestPreview();
+    }
+});
+</script>
