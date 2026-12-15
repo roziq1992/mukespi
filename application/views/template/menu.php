@@ -372,6 +372,9 @@
             <a class="collapse-item" href="<?=site_url('master_ep/standar');?>"><i class="fas fa-list-ol"></i> Standar <span class="nav-badge-admin">Admin</span></a>
             <a class="collapse-item" href="<?=site_url('master_ep/elemen');?>"><i class="fas fa-tasks"></i> Element Penilaian <span class="nav-badge-admin">Admin</span></a>
             <?php } ?>
+            <?php if ((int)$this->session->userdata('role_id') === 1) { ?>
+            <a class="collapse-item" href="<?=site_url('log_akses_ep');?>"><i class="fas fa-history"></i> Log Akses EP <span class="nav-badge-admin">Admin</span></a>
+            <?php } ?>
         </div>
     </div>
 </li>

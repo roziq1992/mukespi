@@ -13,6 +13,7 @@ class Master_ep extends CI_Controller
         $this->load->model('Penilaian_ep_model');
         $this->load->model('User_pokja_ep_model');
         $this->load->helper('form');
+        $this->load->library('ep_access_logger');
     }
 
     private function _valid_penilaian_context($bab)
@@ -68,6 +69,11 @@ class Master_ep extends CI_Controller
                 'ep_nonaktif' => $this->Master_ep_model->count_elemen('nonaktif', $is_admin ? NULL : $user_id),
             ),
         );
+
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Master Data SIPARDI (Elemen Penilaian)',
+            'halaman' => 'Master Data SIPARDI',
+        ));
 
         $this->load->view('template/header', $data);
         $this->load->view('master_ep/index');
@@ -133,6 +139,12 @@ class Master_ep extends CI_Controller
             'jml_standar' => count($standar_list),
             'jml_ep' => array_sum(array_map(function ($s) { return (int)$s->jml_ep; }, $standar_list)),
         );
+
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Standar & EP - ' . $pokja->bab . ' - ' . $pokja->ket,
+            'unit' => $pokja->bab . ' - ' . $pokja->ket,
+            'halaman' => 'Standar & EP',
+        ));
 
         $this->load->view('template/header', $data);
         $this->load->view('master_ep/pokja_standar');
@@ -378,6 +390,12 @@ class Master_ep extends CI_Controller
             'berubah' => $berubah,
         );
 
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Rapikan Nomor EP - Standar ' . $standar->no_standar,
+            'unit' => $pokja->bab . ' - ' . $pokja->ket,
+            'halaman' => 'Rapikan Nomor EP',
+        ));
+
         $this->load->view('template/header', $data);
         $this->load->view('master_ep/rapikan_urutan');
         $this->load->view('template/footer');
@@ -442,6 +460,20 @@ class Master_ep extends CI_Controller
             ),
         );
 
+        $unit = '';
+        if ($filter['bab'] !== '') {
+            $pokja_filter = $this->db->select('bab, ket')->where('bab', $filter['bab'])->get('pokja')->row();
+            if ($pokja_filter) {
+                $unit = $pokja_filter->bab . ' - ' . $pokja_filter->ket;
+            }
+        }
+
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Daftar Elemen Penilaian',
+            'unit' => $unit,
+            'halaman' => 'Data Elemen Penilaian',
+        ));
+
         $this->load->view('template/header', $data);
         $this->load->view('master_ep/elemen_list');
         $this->load->view('template/footer');
@@ -499,6 +531,37 @@ class Master_ep extends CI_Controller
         }
 
         if ($this->form_validation->run() === FALSE) {
+            if ($this->input->method() === 'get') {
+                $ep_meta = $id > 0 ? $this->Penilaian_ep_model->get_ep_konteks($id) : NULL;
+                $log_unit = '';
+                $log_kode_ep = '';
+                $log_nama_ep = $mode_bukti
+                    ? 'Ubah Kelengkapan Bukti EP'
+                    : ($id > 0 ? 'Ubah Elemen Penilaian' : 'Tambah Elemen Penilaian');
+
+                if ($ep_meta) {
+                    $log_kode_ep = (string) $ep_meta->no_ep;
+                    $log_nama_ep = (string) $ep_meta->isi_ep;
+                    $log_unit = trim((string) $ep_meta->bab . ' - ' . (string) $ep_meta->pokja_ket);
+                } elseif ($standar_konteks) {
+                    $log_nama_ep .= ' - Standar ' . $standar_konteks->no_standar;
+                    $pokja_konteks = $this->db->select('bab, ket')->where('bab', $target_bab)->get('pokja')->row();
+                    $log_unit = $pokja_konteks
+                        ? $pokja_konteks->bab . ' - ' . $pokja_konteks->ket
+                        : $target_bab;
+                }
+
+                $this->ep_access_logger->log_page(array(
+                    'id_ep' => $id > 0 ? $id : 0,
+                    'kode_ep' => $log_kode_ep,
+                    'nama_ep' => $log_nama_ep,
+                    'unit' => $log_unit,
+                    'halaman' => $mode_bukti
+                        ? 'Kelengkapan Bukti EP'
+                        : ($id > 0 ? 'Ubah Elemen Penilaian' : 'Tambah Elemen Penilaian'),
+                ));
+            }
+
             $data = array(
                 'title' => $mode_bukti
                     ? 'Ubah Kelengkapan Bukti EP'

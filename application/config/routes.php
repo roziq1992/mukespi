@@ -154,6 +154,11 @@ $route['master_ep/elemen_form/(:num)'] = 'master_ep/elemen_form/$1';
 $route['master_ep/elemen_delete/(:num)'] = 'master_ep/elemen_delete/$1';
 $route['master_ep/elemen_toggle/(:num)/(:any)'] = 'master_ep/elemen_toggle/$1/$2';
 
+// Log akses halaman modul Elemen Penilaian (admin)
+$route['log_akses_ep'] = 'log_akses_ep/index';
+$route['log_akses_ep/detail/(:num)'] = 'log_akses_ep/detail/$1';
+$route['log_akses_ep/export'] = 'log_akses_ep/export';
+
 // QR Code data pegawai. t/ = publik (hasil scan tanpa login, memakai token,
 // bukan NIK). cetak/ & token_baru/ memakai NIK karena hanya untuk yang login.
 $route['pegawai_qr'] = 'pegawai_qr/index';

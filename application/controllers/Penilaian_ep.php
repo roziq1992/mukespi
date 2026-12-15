@@ -47,6 +47,7 @@ class Penilaian_ep extends CI_Controller
         is_logged_in();
         $this->load->model('Penilaian_ep_model');
         $this->load->model('User_pokja_ep_model');
+        $this->load->library('ep_access_logger');
     }
 
     private function _active_periode()
@@ -280,6 +281,11 @@ class Penilaian_ep extends CI_Controller
             'jml_pokja_akses' => $jml_akses,
         );
 
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Daftar Pokja Penilaian Akreditasi',
+            'halaman' => 'Daftar Pokja Penilaian EP',
+        ));
+
         $this->load->view('template/header', $data);
         $this->load->view('penilaian_ep/penilaian_ep_pokja');
         $this->load->view('template/footer');
@@ -333,6 +339,12 @@ class Penilaian_ep extends CI_Controller
             'boleh_download'  => $this->_boleh_download_pokja($id_pokja),
             'boleh_dok'       => $this->_boleh_dok_dukung($id_pokja),
         );
+
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Daftar EP Pokja ' . $pokja->bab . ' - ' . $pokja->ket,
+            'unit' => $pokja->bab . ' - ' . $pokja->ket,
+            'halaman' => 'Daftar EP Pokja',
+        ));
 
         $this->load->view('template/header', $data);
         $this->load->view('penilaian_ep/penilaian_ep_ep', $data);
@@ -414,6 +426,11 @@ class Penilaian_ep extends CI_Controller
             'periode'      => $periode,
             'summary_list' => $periode ? $this->Penilaian_ep_model->get_summary($periode->id_periode) : array(),
         );
+
+        $this->ep_access_logger->log_page(array(
+            'nama_ep' => 'Summary Internal vs Surveior',
+            'halaman' => 'Summary Penilaian EP',
+        ));
 
         $this->load->view('template/header', $data);
         $this->load->view('penilaian_ep/penilaian_ep_summary');

@@ -1,0 +1,31 @@
+-- Tabel log akses halaman modul Elemen Penilaian (SIPARDI).
+-- Idempotent: aman dijalankan ulang.
+CREATE TABLE IF NOT EXISTS `log_akses_ep` (
+    `id_log` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    `id_user` bigint(20) unsigned NOT NULL DEFAULT 0,
+    `username` varchar(150) NOT NULL DEFAULT '',
+    `nama_user` varchar(150) NOT NULL DEFAULT '',
+    `role_id` bigint(20) unsigned NOT NULL DEFAULT 0,
+    `role` varchar(100) NOT NULL DEFAULT '',
+    `unit` varchar(150) NOT NULL DEFAULT '',
+    `route` varchar(255) NOT NULL DEFAULT '',
+    `controller` varchar(100) NOT NULL DEFAULT '',
+    `method` varchar(100) NOT NULL DEFAULT '',
+    `id_ep` int(11) NOT NULL DEFAULT 0,
+    `kode_ep` varchar(50) NOT NULL DEFAULT '',
+    `nama_ep` varchar(500) NOT NULL DEFAULT '',
+    `aksi` varchar(50) NOT NULL DEFAULT 'buka',
+    `halaman` varchar(150) NOT NULL DEFAULT '',
+    `ip_address` varchar(64) NOT NULL DEFAULT '',
+    `user_agent` varchar(500) NOT NULL DEFAULT '',
+    `referrer` varchar(500) NOT NULL DEFAULT '',
+    `accessed_at` datetime NOT NULL,
+    `created_at` datetime NOT NULL,
+    PRIMARY KEY (`id_log`),
+    KEY `idx_log_akses_ep_waktu` (`accessed_at`),
+    KEY `idx_log_akses_ep_user` (`id_user`),
+    KEY `idx_log_akses_ep_role` (`role_id`),
+    KEY `idx_log_akses_ep_ep` (`id_ep`),
+    KEY `idx_log_akses_ep_kode` (`kode_ep`),
+    KEY `idx_log_akses_ep_route` (`route`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
