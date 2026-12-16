@@ -242,11 +242,14 @@
 
 	<?php
 	$std_validasi = ($validasi->nilai_validasi !== NULL) ? (float) $validasi->nilai_validasi : NULL;
-	$total_pic = (float) $validasi->num + (float) $validasi->demu;
+	$num_pic = (float) $validasi->num;
+	$demu_pic = (float) $validasi->demu;
+	$total_pic = $num_pic + $demu_pic;
 	$capaian = ($std_validasi !== NULL && $std_validasi > 0 && $total_pic > 0)
 		? round(($std_validasi / $total_pic) * 100, 2)
 		: 0;
-	$valid = ($std_validasi !== NULL) && ($capaian >= 90);
+	$valid_nol = $num_pic == 0 && $demu_pic == 0 && $std_validasi === 0.0;
+	$valid = ($std_validasi !== NULL) && ($valid_nol || $capaian >= 90);
 	?>
 	<div class="summary-grid">
 		<div class="sum-item">

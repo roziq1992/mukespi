@@ -661,11 +661,15 @@ $tanggal = date("Y-m-d");
 					<tr>
 						<td class="col-no"><?php echo $no ?></td>
 						<?php
-						$v_total_pic = (float) $v->num + (float) $v->demu;
+						$v_num = (float) $v->num;
+						$v_demu = (float) $v->demu;
+						$v_nilai_validasi = ($v->nilai_validasi !== NULL) ? (float) $v->nilai_validasi : NULL;
+						$v_total_pic = $v_num + $v_demu;
 						$v_capaian = ((float) $v->nilai_validasi > 0 && $v_total_pic > 0)
 							? round(((float) $v->nilai_validasi / $v_total_pic) * 100, 2)
 							: 0;
-						$v_valid = ($v->nilai_validasi !== NULL) && $v_capaian >= 90;
+						$v_valid_nol = $v_num == 0 && $v_demu == 0 && $v_nilai_validasi === 0.0;
+						$v_valid = ($v_nilai_validasi !== NULL) && ($v_valid_nol || $v_capaian >= 90);
 						$v_class = $v_valid ? 'ok' : 'low';
 						?>
 						<td data-label="Periode" class="txt-mono"><?php echo $v->tanggal_awal ?> &rarr; <?php echo $v->tanggal_akhir ?></td>
@@ -803,7 +807,7 @@ $tanggal = date("Y-m-d");
 				<div class="form-group">
 					<label class="font-weight-bold">Nilai Validator (Num+Denum)</label>
 					<input type="number" step="any" name="nilai_validasi" id="val_nilai_validasi" class="form-control" placeholder="0" required>
-					<small class="text-muted">Acuan standar validasi. Data mutu dinyatakan VALID bila nilai capaian &ge; nilai validasi.</small>
+					<small class="text-muted">Data mutu dinyatakan VALID bila hasil mencapai minimal 90%, atau jika Num, Demu, dan nilai validator semuanya 0.</small>
 				</div>
 				<div class="form-group">
 					<label class="font-weight-bold">Hasil Validasi (Nilai Validator / (Num+Denum) &times; 100)</label>
@@ -870,12 +874,20 @@ $tanggal = date("Y-m-d");
 			var standar = parseFloat(standarRaw) || 0;
 			var totalPic = num + demu;
 			var capaian = standar > 0 && totalPic > 0 ? ((standar / totalPic) * 100) : 0;
+			var validNol = $('#val_num').val() !== '' && $('#val_demu').val() !== '' &&
+				standarRaw !== '' && num === 0 && demu === 0 && standar === 0;
 			$('#val_capaian').val(capaian.toFixed(2));
 
 			var $box = $('#val_status');
 			var info = '<b>' + capaian.toFixed(2) + '%</b> &nbsp;=&nbsp; <b>' + standar + '</b> / (<b>' + num + '</b> + <b>' + demu + '</b>) &times; 100';
 
-			if (standar > 0 && standarRaw !== '') {
+			if (validNol) {
+				$box.removeClass('vs-invalid vs-wait').addClass('vs-valid show').html(
+					'<div class="vs-title"><i class="fa fa-check-circle"></i> VALID</div>' +
+					'<div>Num, Demu, dan nilai validator semuanya 0. Data mutu dinyatakan <b>VALID</b>.</div>' +
+					'<div class="vs-detail">' + info + '</div>'
+				);
+			} else if (standar > 0 && standarRaw !== '') {
 				if (capaian >= 90) {
 					$box.removeClass('vs-invalid vs-wait').addClass('vs-valid show').html(
 						'<div class="vs-title"><i class="fa fa-check-circle"></i> VALID</div>' +
