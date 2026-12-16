@@ -665,10 +665,12 @@ $tanggal = date("Y-m-d");
 						$v_demu = (float) $v->demu;
 						$v_nilai_validasi = ($v->nilai_validasi !== NULL) ? (float) $v->nilai_validasi : NULL;
 						$v_total_pic = $v_num + $v_demu;
-						$v_capaian = ((float) $v->nilai_validasi > 0 && $v_total_pic > 0)
-							? round(((float) $v->nilai_validasi / $v_total_pic) * 100, 2)
-							: 0;
 						$v_valid_nol = $v_num == 0 && $v_demu == 0 && $v_nilai_validasi === 0.0;
+						$v_capaian = $v_valid_nol
+							? 100
+							: (((float) $v->nilai_validasi > 0 && $v_total_pic > 0)
+							? round(((float) $v->nilai_validasi / $v_total_pic) * 100, 2)
+							: 0);
 						$v_valid = ($v_nilai_validasi !== NULL) && ($v_valid_nol || $v_capaian >= 90);
 						$v_class = $v_valid ? 'ok' : 'low';
 						?>

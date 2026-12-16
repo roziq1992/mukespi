@@ -117,6 +117,16 @@
 	.sum-item.sum-accent .sum-value{ color:var(--accent-dark); font-family:var(--font-mono); }
 	.sum-item.sum-gold{ background:var(--gold-soft); border-color:#E7CE9A; }
 	.sum-item.sum-gold .sum-value{ color:#8A6416; font-family:var(--font-mono); }
+	.zero-validation-note{
+		margin:16px 26px 8px;
+		padding:14px 16px;
+		border:1px solid #C8DDD5;
+		border-radius:10px;
+		background:var(--accent-soft);
+		color:var(--accent-dark);
+		font-size:13px;
+		line-height:1.6;
+	}
 
 	table.mutu-table{
 		width:100%;
@@ -245,10 +255,12 @@
 	$num_pic = (float) $validasi->num;
 	$demu_pic = (float) $validasi->demu;
 	$total_pic = $num_pic + $demu_pic;
-	$capaian = ($std_validasi !== NULL && $std_validasi > 0 && $total_pic > 0)
-		? round(($std_validasi / $total_pic) * 100, 2)
-		: 0;
 	$valid_nol = $num_pic == 0 && $demu_pic == 0 && $std_validasi === 0.0;
+	$capaian = $valid_nol
+		? 100
+		: (($std_validasi !== NULL && $std_validasi > 0 && $total_pic > 0)
+		? round(($std_validasi / $total_pic) * 100, 2)
+		: 0);
 	$valid = ($std_validasi !== NULL) && ($valid_nol || $capaian >= 90);
 	?>
 	<div class="summary-grid">
@@ -274,6 +286,14 @@
 			</div>
 		</div>
 	</div>
+
+	<?php if ($valid_nol): ?>
+	<div class="zero-validation-note">
+		Hasil pencatatan PIC data pada periode ini menunjukkan angka <b>0</b> (tidak ditemukan kejadian).
+		Hasil verifikasi oleh Validator juga mengonfirmasi angka yang sama (<b>0</b>), sehingga kesesuaian data
+		mencapai <b>100%</b> dan dinyatakan <b>telah tervalidasi</b>.
+	</div>
+	<?php endif; ?>
 
 	<p class="section-title">Data Mutu pada Periode Validasi</p>
 
