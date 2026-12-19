@@ -932,11 +932,19 @@
                 </div>
             <?php endif; ?>
 
-            <?php if (!empty($boleh_kelola_master)): ?>
+            <?php if (!empty($boleh_kelola_master) || (!empty($boleh_download) && empty($is_surveior))): ?>
                 <div class="pe2-master-toolbar">
+                    <?php if (!empty($boleh_kelola_master)): ?>
                     <a class="pe2-master-link" href="<?php echo site_url('master_ep/standar_form') . '?penilaian_bab=' . rawurlencode($pokja->bab); ?>">
                         <i class="fas fa-plus"></i> Tambah Standar
                     </a>
+                    <?php endif; ?>
+                    <?php if (!empty($boleh_download) && empty($is_surveior)): ?>
+                    <a class="pe2-master-link"
+                       href="<?php echo site_url('penilaian_ep/unduh_bukti_pokja/' . rawurlencode($pokja->bab)); ?>">
+                        <i class="fas fa-file-archive"></i> Download Semua Bukti Standar (ZIP)
+                    </a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
