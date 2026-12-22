@@ -406,7 +406,7 @@
 <?php } ?>
 
 <!-- ================= GALERI VIDEO DAN FOTO ================= -->
-<?php if (is_menu_accessible('galeri_video')) { ?>
+<?php if (is_menu_accessible('galeri_video') || (int) $this->session->userdata('role_id') === 5) { ?>
 <li class="nav-item">
     <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseGaleriVideo"
        aria-expanded="false" aria-controls="collapseGaleriVideo"
@@ -419,7 +419,7 @@
         <div class="bg-white py-2 collapse-inner rounded">
             <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video"><i class="fas fa-th-large"></i> Galeri Video & Foto</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/riwayat"><i class="fas fa-history"></i> Riwayat</a>
-            <?php if ((int)$this->session->userdata('role_id') === 1) { ?>
+            <?php if (in_array((int)$this->session->userdata('role_id'), array(1, 5), TRUE)) { ?>
             <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/admin"><i class="fas fa-layer-group"></i> Kelola Galeri</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah?jenis=video"><i class="fas fa-video"></i> Tambah Video</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/galeri_video/tambah?jenis=foto"><i class="fas fa-image"></i> Tambah Foto</a>

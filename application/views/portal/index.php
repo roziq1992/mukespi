@@ -132,7 +132,7 @@
         </a>
         <?php } ?>
 
-        <?php $can_galeri_video = is_menu_accessible('galeri_video'); if ($can_galeri_video || $is_survior) { ?>
+        <?php $can_galeri_video = is_menu_accessible('galeri_video') || ((int) $this->session->userdata('role_id') === 5); if ($can_galeri_video || $is_survior) { ?>
         <!-- GALERI VIDEO DAN FOTO -->
         <a class="portal-card portal-galeri<?php echo ($is_survior && !$can_galeri_video) ? ' portal-disabled' : ''; ?>" href="<?php echo site_url('galeri_video'); ?>">
             <span class="portal-icon"><i class="fas fa-photo-video"></i></span>

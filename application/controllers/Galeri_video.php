@@ -10,8 +10,8 @@ if (!defined('BASEPATH'))
  * berkas media. Video didukung dari Google Drive, YouTube, dan tautan video
  * langsung (mp4/webm/ogg). Foto didukung dari Google Drive dan URL gambar
  * langsung (jpg/jpeg/png/gif/webp/bmp/avif). Halaman katalog dapat dibuka
- * semua pengguna yang sudah login; pengelolaan (tambah/ubah/hapus) hanya
- * admin (role_id 1), mengikuti pola modul E-Library.
+ * semua pengguna yang sudah login; pengelolaan (tambah/ubah/hapus/nonaktif)
+ * untuk admin (role_id 1) dan sekretaris (role_id 5).
  */
 class Galeri_video extends CI_Controller
 {
@@ -85,7 +85,7 @@ class Galeri_video extends CI_Controller
             'page'        => $page,
             'per_page'    => $this->per_page,
             'start'       => $start,
-            'is_admin'    => $this->_is_admin(),
+            'is_admin'    => $this->_can_manage(),
             'categories'  => $this->Galeri_video_model->get_categories(TRUE),
             'history_available' => $this->Galeri_video_model->history_available(),
         );
@@ -102,7 +102,7 @@ class Galeri_video extends CI_Controller
     {
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
-        if (!$row || (!$this->_is_admin() && (int) $row->status !== 1)) {
+        if (!$row || (!$this->_can_manage() && (int) $row->status !== 1)) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan atau sudah tidak aktif.</div>');
             redirect(site_url('galeri_video'));
         }
@@ -116,7 +116,7 @@ class Galeri_video extends CI_Controller
         $data = array(
             'video'    => $row,
             'parsed'   => galeri_video_parse($row->url_video, galeri_video_jenis($row)),
-            'is_admin' => $this->_is_admin(),
+            'is_admin' => $this->_can_manage(),
             'viewer_history' => ($viewer_key !== '')
                 ? $this->Galeri_video_model->get_history_item($viewer_key, (int) $row->id)
                 : NULL,
@@ -150,7 +150,7 @@ class Galeri_video extends CI_Controller
         $config['page_query_string'] = TRUE;
         $config['use_page_numbers'] = TRUE;
         $config['total_rows'] = $available
-            ? $this->Galeri_video_model->count_history($viewer_key, !$this->_is_admin())
+            ? $this->Galeri_video_model->count_history($viewer_key, !$this->_can_manage())
             : 0;
 
         $page = (int) $this->input->get('start');
@@ -164,14 +164,14 @@ class Galeri_video extends CI_Controller
 
         $data = array(
             'items'             => $available
-                ? $this->Galeri_video_model->get_history($viewer_key, $this->history_per_page, $start, !$this->_is_admin())
+                ? $this->Galeri_video_model->get_history($viewer_key, $this->history_per_page, $start, !$this->_can_manage())
                 : array(),
             'pagination'        => $this->pagination->create_links(),
             'total_rows'        => $config['total_rows'],
             'page'              => $page,
             'per_page'          => $this->history_per_page,
             'start'             => $start,
-            'is_admin'          => $this->_is_admin(),
+            'is_admin'          => $this->_can_manage(),
             'history_available' => $available,
         );
 
@@ -222,7 +222,7 @@ class Galeri_video extends CI_Controller
     {
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
-        if (!$row || (!$this->_is_admin() && (int) $row->status !== 1)) {
+        if (!$row || (!$this->_can_manage() && (int) $row->status !== 1)) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Media tidak ditemukan atau sudah tidak aktif.</div>');
             redirect(site_url('galeri_video'));
         }
@@ -254,7 +254,7 @@ class Galeri_video extends CI_Controller
             'page'       => $page,
             'per_page'   => $per_page,
             'start'      => $start,
-            'is_admin'   => $this->_is_admin(),
+            'is_admin'   => $this->_can_manage(),
         );
 
         $this->load->view('template/header', $data);
@@ -271,7 +271,7 @@ class Galeri_video extends CI_Controller
      */
     public function admin()
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
 
         $filters = $this->_filters();
 
@@ -328,7 +328,7 @@ class Galeri_video extends CI_Controller
      */
     public function tambah()
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
 
         $data = $this->_form_data(NULL);
 
@@ -342,7 +342,7 @@ class Galeri_video extends CI_Controller
      */
     public function simpan()
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
         $this->_csrf_guard();
 
         $this->_form_rules();
@@ -370,7 +370,7 @@ class Galeri_video extends CI_Controller
      */
     public function ubah($id)
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
 
         $row = $this->Galeri_video_model->get_by_id((int) $id);
 
@@ -391,7 +391,7 @@ class Galeri_video extends CI_Controller
      */
     public function update($id)
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
         $this->_csrf_guard();
 
         $row = $this->Galeri_video_model->get_by_id((int) $id);
@@ -426,7 +426,7 @@ class Galeri_video extends CI_Controller
      */
     public function hapus($id)
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
 
         if (strtoupper((string) $this->input->method()) !== 'POST') {
             $this->session->set_flashdata('message', '<div class="alert alert-warning">Permintaan hapus harus dikirim melalui tombol hapus.</div>');
@@ -452,7 +452,7 @@ class Galeri_video extends CI_Controller
      */
     public function toggle($id)
     {
-        $this->_must_be_admin();
+        $this->_must_be_manager();
 
         if (strtoupper((string) $this->input->method()) !== 'POST') {
             redirect(site_url('galeri_video/admin'));
@@ -516,19 +516,19 @@ class Galeri_video extends CI_Controller
      * ================================================================== */
 
     /**
-     * Admin = role_id 1.
+     * Pengelola galeri = admin (role_id 1) dan sekretaris (role_id 5).
      */
-    protected function _is_admin()
+    protected function _can_manage()
     {
-        return (int) $this->session->userdata('role_id') === 1;
+        return in_array((int) $this->session->userdata('role_id'), array(1, 5), TRUE);
     }
 
     /**
-     * Halaman khusus admin.
+     * Halaman khusus pengelola galeri.
      */
-    protected function _must_be_admin()
+    protected function _must_be_manager()
     {
-        if (!$this->_is_admin()) {
+        if (!$this->_can_manage()) {
             redirect('auth/blocked');
             exit;
         }
