@@ -397,29 +397,20 @@ class Pegawai_berkas extends CI_Controller
         );
 
         try {
-            $result = $this->Pegawai_berkas_model->save_for_pair($id_pegawai, $id_jenis, $data);
+            $id_berkas = $this->Pegawai_berkas_model->create_for_pair($id_pegawai, $id_jenis, $data);
         } catch (Exception $e) {
-            $result = FALSE;
+            $id_berkas = FALSE;
             log_message('error', 'Error simpan berkas pegawai: ' . $e->getMessage());
         }
 
-        if (!$result) {
+        if (!$id_berkas) {
             @unlink($destination);
             log_message('error', 'Gagal menyimpan metadata berkas pegawai ke database.');
             $this->_respond_error('Gagal menyimpan data berkas. Silakan coba lagi.', 500);
             return;
         }
 
-        if (!empty($result['existing']) && $result['existing']->sumber === 'upload') {
-            if ($result['existing']->path_file !== $relative_path) {
-                $this->_delete_old_file($result['existing']->path_file);
-            }
-        }
-
-        $message = !empty($result['existing'])
-            ? 'Berkas PDF berhasil diperbarui.'
-            : 'Berkas PDF berhasil diunggah.';
-        $this->_respond_panel($id_pegawai, $message);
+        $this->_respond_panel($id_pegawai, 'Berkas PDF berhasil diunggah.');
     }
 
     public function link()
@@ -476,26 +467,19 @@ class Pegawai_berkas extends CI_Controller
         );
 
         try {
-            $result = $this->Pegawai_berkas_model->save_for_pair($id_pegawai, $id_jenis, $data);
+            $id_berkas = $this->Pegawai_berkas_model->create_for_pair($id_pegawai, $id_jenis, $data);
         } catch (Exception $e) {
-            $result = FALSE;
+            $id_berkas = FALSE;
             log_message('error', 'Error simpan tautan berkas pegawai: ' . $e->getMessage());
         }
 
-        if (!$result) {
+        if (!$id_berkas) {
             log_message('error', 'Gagal menyimpan metadata tautan berkas pegawai ke database.');
             $this->_respond_error('Gagal menyimpan tautan berkas. Silakan coba lagi.', 500);
             return;
         }
 
-        if (!empty($result['existing']) && $result['existing']->sumber === 'upload') {
-            $this->_delete_old_file($result['existing']->path_file);
-        }
-
-        $message = !empty($result['existing'])
-            ? 'Tautan Google Drive berhasil diperbarui.'
-            : 'Tautan Google Drive berhasil disimpan.';
-        $this->_respond_panel($id_pegawai, $message);
+        $this->_respond_panel($id_pegawai, 'Tautan Google Drive berhasil disimpan.');
     }
 
     public function hapus()

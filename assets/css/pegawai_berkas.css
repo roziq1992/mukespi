@@ -164,12 +164,30 @@
 .berkas-badge.is-no { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
 .berkas-badge.is-drive { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .berkas-badge.is-off { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.berkas-files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
 .berkas-file {
     padding: 10px 11px;
     border-radius: 9px;
     background: #f8fafc;
     border: 1px solid #eef2f7;
     min-width: 0;
+}
+.berkas-file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+.berkas-file-actions .berkas-btn {
+    padding: 5px 8px;
+    font-size: .7rem;
 }
 .berkas-file-source {
     display: flex;

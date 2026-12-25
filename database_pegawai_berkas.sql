@@ -31,12 +31,47 @@ CREATE TABLE IF NOT EXISTS `pegawai_berkas` (
     `created_at` datetime NOT NULL,
     `updated_at` datetime NOT NULL,
     PRIMARY KEY (`id_berkas`),
-    UNIQUE KEY `uq_pegawai_berkas_pegawai_jenis` (`id_pegawai`,`id_jenis_berkas`),
+    KEY `idx_pegawai_berkas_pegawai_jenis` (`id_pegawai`,`id_jenis_berkas`),
     KEY `idx_pegawai_berkas_jenis` (`id_jenis_berkas`),
     KEY `idx_pegawai_berkas_updated` (`updated_at`),
     CONSTRAINT `fk_pegawai_berkas_pegawai` FOREIGN KEY (`id_pegawai`) REFERENCES `pegawai` (`id_pegawai`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_pegawai_berkas_jenis` FOREIGN KEY (`id_jenis_berkas`) REFERENCES `pegawai_jenis_berkas` (`id_jenis_berkas`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Migrasi multi-berkas per jenis:
+-- Versi awal memakai unique key (1 berkas per jenis). Index biasa ditambahkan
+-- terlebih dahulu agar FK tetap memiliki index, lalu unique key lama dihapus.
+SET @idx_baru_ada := (
+    SELECT COUNT(*)
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'pegawai_berkas'
+      AND index_name = 'idx_pegawai_berkas_pegawai_jenis'
+);
+SET @sql_tambah_idx := IF(
+    @idx_baru_ada = 0,
+    'ALTER TABLE `pegawai_berkas` ADD KEY `idx_pegawai_berkas_pegawai_jenis` (`id_pegawai`, `id_jenis_berkas`)',
+    'DO 0'
+);
+PREPARE stmt FROM @sql_tambah_idx;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @unique_lama_ada := (
+    SELECT COUNT(*)
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 'pegawai_berkas'
+      AND index_name = 'uq_pegawai_berkas_pegawai_jenis'
+);
+SET @sql_hapus_unique := IF(
+    @unique_lama_ada > 0,
+    'ALTER TABLE `pegawai_berkas` DROP INDEX `uq_pegawai_berkas_pegawai_jenis`',
+    'DO 0'
+);
+PREPARE stmt FROM @sql_hapus_unique;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- Seed 16 jenis berkas awal. ID tetap + INSERT IGNORE agar aman saat dijalankan ulang
 -- dan tidak menimpa perubahan yang sudah dilakukan admin.

@@ -46,22 +46,13 @@ $short_url = function ($url) {
 
 $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size, $short_url) {
     $jenis = $card['jenis'];
-    $berkas = $card['berkas'];
+    $berkas_list = isset($card['berkas_list']) && is_array($card['berkas_list']) ? $card['berkas_list'] : array();
     $is_active_type = !empty($card['is_active_type']);
-    $is_filled = !empty($berkas);
-    $source = $is_filled ? (string) $berkas->sumber : '';
+    $is_filled = !empty($berkas_list);
+    $file_count = count($berkas_list);
     $card_class = $is_archive ? 'is-archive' : ($is_filled ? 'is-filled' : 'is-empty');
     $jenis_id = (int) $jenis->id_jenis_berkas;
     $jenis_nama = (string) $jenis->nama_berkas;
-    $berkas_id = $is_filled ? (int) $berkas->id_berkas : 0;
-    $file_url = '';
-    if ($is_filled && $source === 'upload') {
-        $file_url = site_url('pegawai_berkas/lihat/' . $berkas_id);
-    }
-    $download_url = ($is_filled && $source === 'upload') ? site_url('pegawai_berkas/unduh/' . $berkas_id) : '';
-    $drive_url = ($is_filled && $source === 'google_drive') ? (string) $berkas->url_drive : '';
-    $uploaded_at = $is_filled && !empty($berkas->updated_at) ? strtotime($berkas->updated_at) : 0;
-    $uploaded_by = $is_filled && !empty($berkas->diupload_nama) ? $berkas->diupload_nama : '';
     ?>
     <div class="berkas-card <?= $card_class ?>">
         <div class="berkas-card-top">
@@ -72,7 +63,7 @@ $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size
             <?php if ($is_archive): ?>
                 <span class="berkas-badge is-off"><i class="fas fa-ban"></i> Nonaktif</span>
             <?php elseif ($is_filled): ?>
-                <span class="berkas-badge is-ok"><i class="fas fa-check"></i> Tersedia</span>
+                <span class="berkas-badge is-ok"><i class="fas fa-check"></i> <?= $file_count ?> File</span>
             <?php else: ?>
                 <span class="berkas-badge is-no">Belum Ada</span>
             <?php endif; ?>
@@ -83,94 +74,93 @@ $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size
         <?php endif; ?>
 
         <?php if ($is_filled): ?>
-            <div class="berkas-file">
-                <?php if ($source === 'google_drive'): ?>
-                    <div class="berkas-file-source is-drive"><i class="fab fa-google-drive"></i> Google Drive</div>
-                    <a class="berkas-file-url" href="<?= html_escape($drive_url) ?>" target="_blank" rel="noopener noreferrer">
-                        <?= html_escape($short_url($drive_url)) ?>
-                    </a>
-                <?php else: ?>
-                    <div class="berkas-file-source"><i class="fas fa-file-pdf"></i> PDF</div>
-                    <div class="berkas-file-name"><?= html_escape($berkas->nama_file ?: 'Berkas PDF') ?></div>
-                <?php endif; ?>
-                <div class="berkas-file-meta">
-                    <?php if ($source === 'upload' && !empty($berkas->ukuran_file)): ?>
-                        <?= html_escape($fmt_size($berkas->ukuran_file)) ?> &middot;
-                    <?php endif; ?>
-                    <?php if ($uploaded_at): ?>
-                        Diperbarui <?= date('d M Y H:i', $uploaded_at) ?>
-                    <?php endif; ?>
-                    <?php if ($uploaded_by !== ''): ?>
-                        &middot; oleh <?= html_escape($uploaded_by) ?>
-                    <?php endif; ?>
-                </div>
-            </div>
+            <div class="berkas-files">
+                <?php foreach ($berkas_list as $berkas): ?>
+                    <?php
+                    $source = (string) $berkas->sumber;
+                    $berkas_id = (int) $berkas->id_berkas;
+                    $file_url = ($source === 'upload') ? site_url('pegawai_berkas/lihat/' . $berkas_id) : '';
+                    $download_url = ($source === 'upload') ? site_url('pegawai_berkas/unduh/' . $berkas_id) : '';
+                    $drive_url = ($source === 'google_drive') ? (string) $berkas->url_drive : '';
+                    $uploaded_at = !empty($berkas->updated_at) ? strtotime($berkas->updated_at) : 0;
+                    $uploaded_by = !empty($berkas->diupload_nama) ? (string) $berkas->diupload_nama : '';
+                    ?>
+                    <div class="berkas-file">
+                        <?php if ($source === 'google_drive'): ?>
+                            <div class="berkas-file-source is-drive"><i class="fab fa-google-drive"></i> Google Drive</div>
+                            <a class="berkas-file-url" href="<?= html_escape($drive_url) ?>" target="_blank" rel="noopener noreferrer">
+                                <?= html_escape($short_url($drive_url)) ?>
+                            </a>
+                        <?php else: ?>
+                            <div class="berkas-file-source"><i class="fas fa-file-pdf"></i> PDF</div>
+                            <div class="berkas-file-name"><?= html_escape($berkas->nama_file ?: 'Berkas PDF') ?></div>
+                        <?php endif; ?>
+                        <?php if (($source === 'upload' && !empty($berkas->ukuran_file)) || $uploaded_at || $uploaded_by !== ''): ?>
+                            <div class="berkas-file-meta">
+                                <?php if ($source === 'upload' && !empty($berkas->ukuran_file)): ?>
+                                    <?= html_escape($fmt_size($berkas->ukuran_file)) ?>
+                                <?php endif; ?>
+                                <?php if ($uploaded_at): ?>
+                                    <?= ($source === 'upload' && !empty($berkas->ukuran_file)) ? '&middot; ' : '' ?>
+                                    Ditambahkan <?= date('d M Y H:i', $uploaded_at) ?>
+                                <?php endif; ?>
+                                <?php if ($uploaded_by !== ''): ?>
+                                    &middot; oleh <?= html_escape($uploaded_by) ?>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
 
-            <div class="berkas-actions">
-                <?php if ($source === 'google_drive'): ?>
-                    <a class="berkas-btn berkas-btn-soft" href="<?= html_escape($drive_url) ?>" target="_blank" rel="noopener noreferrer">
-                        <i class="fas fa-external-link-alt"></i> Buka Tautan
-                    </a>
-                <?php else: ?>
-                    <a class="berkas-btn berkas-btn-soft" href="<?= html_escape($file_url) ?>" target="_blank" rel="noopener">
-                        <i class="fas fa-eye"></i> Lihat
-                    </a>
-                    <a class="berkas-btn berkas-btn-outline" href="<?= html_escape($download_url) ?>">
-                        <i class="fas fa-download"></i> Unduh
-                    </a>
-                <?php endif; ?>
+                        <div class="berkas-file-actions">
+                            <?php if ($source === 'google_drive'): ?>
+                                <a class="berkas-btn berkas-btn-soft" href="<?= html_escape($drive_url) ?>" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-external-link-alt"></i> Buka Tautan
+                                </a>
+                            <?php else: ?>
+                                <a class="berkas-btn berkas-btn-soft" href="<?= html_escape($file_url) ?>" target="_blank" rel="noopener">
+                                    <i class="fas fa-eye"></i> Lihat
+                                </a>
+                                <a class="berkas-btn berkas-btn-outline" href="<?= html_escape($download_url) ?>">
+                                    <i class="fas fa-download"></i> Unduh
+                                </a>
+                            <?php endif; ?>
 
-                <?php if ($can_manage && $is_active_type): ?>
-                    <button type="button"
-                            class="berkas-btn berkas-btn-primary js-berkas-upload"
-                            data-toggle="modal"
-                            data-target="#berkasUploadModal"
-                            data-jenis-id="<?= $jenis_id ?>"
-                            data-jenis-nama="<?= html_escape($jenis_nama) ?>">
-                        <i class="fas fa-upload"></i> <?= ($source === 'upload') ? 'Ganti PDF' : 'Unggah PDF' ?>
-                    </button>
-                    <button type="button"
-                            class="berkas-btn berkas-btn-outline js-berkas-link"
-                            data-toggle="modal"
-                            data-target="#berkasLinkModal"
-                            data-jenis-id="<?= $jenis_id ?>"
-                            data-jenis-nama="<?= html_escape($jenis_nama) ?>"
-                            data-current-url="<?= html_escape($drive_url) ?>">
-                        <i class="fab fa-google-drive"></i> <?= ($source === 'google_drive') ? 'Ubah Tautan' : 'Tautan Drive' ?>
-                    </button>
-                    <button type="button"
-                            class="berkas-btn berkas-btn-danger js-berkas-hapus"
-                            data-toggle="modal"
-                            data-target="#berkasHapusModal"
-                            data-berkas-id="<?= $berkas_id ?>"
-                            data-berkas-nama="<?= html_escape($jenis_nama) ?>">
-                        <i class="fas fa-trash-alt"></i> Hapus
-                    </button>
-                <?php endif; ?>
+                            <?php if ($can_manage && $is_active_type): ?>
+                                <button type="button"
+                                        class="berkas-btn berkas-btn-danger js-berkas-hapus"
+                                        data-toggle="modal"
+                                        data-target="#berkasHapusModal"
+                                        data-berkas-id="<?= $berkas_id ?>"
+                                        data-berkas-nama="<?= html_escape($jenis_nama) ?>">
+                                    <i class="fas fa-trash-alt"></i> Hapus
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
             </div>
         <?php else: ?>
             <div class="berkas-empty-text">Belum ada berkas untuk jenis ini. Silakan unggah PDF atau tautkan file Google Drive.</div>
-            <?php if ($can_manage && $is_active_type): ?>
-                <div class="berkas-actions">
-                    <button type="button"
-                            class="berkas-btn berkas-btn-primary js-berkas-upload"
-                            data-toggle="modal"
-                            data-target="#berkasUploadModal"
-                            data-jenis-id="<?= $jenis_id ?>"
-                            data-jenis-nama="<?= html_escape($jenis_nama) ?>">
-                        <i class="fas fa-upload"></i> Unggah PDF
-                    </button>
-                    <button type="button"
-                            class="berkas-btn berkas-btn-outline js-berkas-link"
-                            data-toggle="modal"
-                            data-target="#berkasLinkModal"
-                            data-jenis-id="<?= $jenis_id ?>"
-                            data-jenis-nama="<?= html_escape($jenis_nama) ?>"
-                            data-current-url="">
-                        <i class="fab fa-google-drive"></i> Tautan Drive
-                    </button>
-                </div>
-            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($can_manage && $is_active_type): ?>
+            <div class="berkas-actions">
+                <button type="button"
+                        class="berkas-btn berkas-btn-primary js-berkas-upload"
+                        data-toggle="modal"
+                        data-target="#berkasUploadModal"
+                        data-jenis-id="<?= $jenis_id ?>"
+                        data-jenis-nama="<?= html_escape($jenis_nama) ?>">
+                    <i class="fas fa-upload"></i> <?= $is_filled ? 'Tambah PDF' : 'Unggah PDF' ?>
+                </button>
+                <button type="button"
+                        class="berkas-btn berkas-btn-outline js-berkas-link"
+                        data-toggle="modal"
+                        data-target="#berkasLinkModal"
+                        data-jenis-id="<?= $jenis_id ?>"
+                        data-jenis-nama="<?= html_escape($jenis_nama) ?>">
+                    <i class="fab fa-google-drive"></i> <?= $is_filled ? 'Tambah Tautan Drive' : 'Tautan Drive' ?>
+                </button>
+            </div>
         <?php endif; ?>
     </div>
     <?php
@@ -190,7 +180,7 @@ $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size
             <div class="berkas-head-icon"><i class="fas fa-folder-open"></i></div>
             <div>
                 <h5>Berkas Pegawai</h5>
-                <p>Kelengkapan dokumen pegawai berupa file PDF atau tautan Google Drive.</p>
+                <p>Kelengkapan dokumen pegawai berupa file PDF atau tautan Google Drive. Setiap jenis dapat memiliki lebih dari satu berkas.</p>
             </div>
         </div>
         <div class="berkas-head-actions">
@@ -202,7 +192,7 @@ $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size
             <span class="berkas-summary <?= $total_active > 0 ? ($is_complete ? 'is-complete' : ($total_filled > 0 ? 'is-partial' : '')) : '' ?>">
                 <?php if ($total_active > 0): ?>
                     <i class="fas <?= $is_complete ? 'fa-check-circle' : 'fa-file-alt' ?>"></i>
-                    <?= $total_filled ?> / <?= $total_active ?> berkas
+                    <?= $total_filled ?> / <?= $total_active ?> jenis
                     &middot;
                     <?= $is_complete ? 'Lengkap' : 'Belum lengkap' ?>
                 <?php else: ?>
@@ -229,7 +219,7 @@ $render_card = function ($card, $is_archive = FALSE) use ($can_manage, $fmt_size
             <div class="berkas-progress-wrap">
                 <div class="berkas-progress-top">
                     <span>Kelengkapan Berkas</span>
-                    <span><?= $total_filled ?> dari <?= $total_active ?> terisi (<?= $percent ?>%)</span>
+                    <span><?= $total_filled ?> dari <?= $total_active ?> jenis terisi (<?= $percent ?>%)</span>
                 </div>
                 <div class="berkas-progress">
                     <div class="berkas-progress-bar <?= $is_complete ? 'is-complete' : '' ?>" style="width: <?= $percent ?>%;"></div>

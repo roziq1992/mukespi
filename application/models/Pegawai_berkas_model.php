@@ -11,14 +11,6 @@ class Pegawai_berkas_model extends CI_Model
         return $this->db->get_where($this->table, array('id_berkas' => (int) $id))->row();
     }
 
-    public function get_by_pair($id_pegawai, $id_jenis_berkas)
-    {
-        return $this->db->get_where($this->table, array(
-            'id_pegawai' => (int) $id_pegawai,
-            'id_jenis_berkas' => (int) $id_jenis_berkas,
-        ))->row();
-    }
-
     public function get_by_pegawai($id_pegawai)
     {
         $this->db->select('pb.*, jb.nama_berkas, jb.keterangan, jb.urutan, jb.is_active AS jenis_is_active');
@@ -27,6 +19,7 @@ class Pegawai_berkas_model extends CI_Model
         $this->db->where('pb.id_pegawai', (int) $id_pegawai);
         $this->db->order_by('jb.urutan', 'ASC');
         $this->db->order_by('jb.nama_berkas', 'ASC');
+        $this->db->order_by('pb.id_berkas', 'DESC');
         return $this->db->get()->result();
     }
 
@@ -45,7 +38,11 @@ class Pegawai_berkas_model extends CI_Model
 
         $by_jenis = array();
         foreach ($rows as $row) {
-            $by_jenis[(int) $row->id_jenis_berkas] = $row;
+            $jid = (int) $row->id_jenis_berkas;
+            if (!isset($by_jenis[$jid])) {
+                $by_jenis[$jid] = array();
+            }
+            $by_jenis[$jid][] = $row;
         }
 
         $cards = array();
@@ -55,35 +52,40 @@ class Pegawai_berkas_model extends CI_Model
         foreach ($active_jenis as $jenis) {
             $jid = (int) $jenis->id_jenis_berkas;
             $active_ids[$jid] = TRUE;
-            $berkas = isset($by_jenis[$jid]) ? $by_jenis[$jid] : NULL;
-            if ($berkas) {
+            $berkas_list = isset($by_jenis[$jid]) ? $by_jenis[$jid] : array();
+            if (!empty($berkas_list)) {
                 $filled++;
             }
             $cards[] = array(
                 'jenis' => $jenis,
-                'berkas' => $berkas,
+                'berkas_list' => $berkas_list,
                 'is_active_type' => TRUE,
             );
         }
 
-        $archive = array();
+        $archive_by_jenis = array();
         foreach ($rows as $row) {
             $jid = (int) $row->id_jenis_berkas;
             if (isset($active_ids[$jid]) || (int) $row->jenis_is_active === 1) {
                 continue;
             }
-            $archive[] = array(
-                'jenis' => (object) array(
-                    'id_jenis_berkas' => $jid,
-                    'nama_berkas' => $row->nama_berkas,
-                    'keterangan' => $row->keterangan,
-                    'urutan' => $row->urutan,
-                    'is_active' => 0,
-                ),
-                'berkas' => $row,
-                'is_active_type' => FALSE,
-            );
+            if (!isset($archive_by_jenis[$jid])) {
+                $archive_by_jenis[$jid] = array(
+                    'jenis' => (object) array(
+                        'id_jenis_berkas' => $jid,
+                        'nama_berkas' => $row->nama_berkas,
+                        'keterangan' => $row->keterangan,
+                        'urutan' => $row->urutan,
+                        'is_active' => 0,
+                    ),
+                    'berkas_list' => array(),
+                    'is_active_type' => FALSE,
+                );
+            }
+            $archive_by_jenis[$jid]['berkas_list'][] = $row;
         }
+
+        $archive = array_values($archive_by_jenis);
 
         $total_active = count($cards);
         $percent = $total_active > 0 ? (int) round(($filled / $total_active) * 100) : 0;
@@ -98,36 +100,22 @@ class Pegawai_berkas_model extends CI_Model
         );
     }
 
-    public function save_for_pair($id_pegawai, $id_jenis_berkas, $data)
+    public function create_for_pair($id_pegawai, $id_jenis_berkas, $data)
     {
         $this->db->trans_begin();
 
-        $existing = $this->db->query(
-            'SELECT * FROM `' . $this->table . '` WHERE id_pegawai = ? AND id_jenis_berkas = ? FOR UPDATE',
-            array((int) $id_pegawai, (int) $id_jenis_berkas)
-        )->row();
-
         $now = date('Y-m-d H:i:s');
-        if ($existing) {
-            unset($data['created_at']);
-            if (!isset($data['updated_at'])) {
-                $data['updated_at'] = $now;
-            }
-            $this->db->where('id_berkas', $existing->id_berkas);
-            $this->db->update($this->table, $data);
-            $id_berkas = (int) $existing->id_berkas;
-        } else {
-            $data['id_pegawai'] = (int) $id_pegawai;
-            $data['id_jenis_berkas'] = (int) $id_jenis_berkas;
-            if (!isset($data['created_at'])) {
-                $data['created_at'] = $now;
-            }
-            if (!isset($data['updated_at'])) {
-                $data['updated_at'] = $now;
-            }
-            $this->db->insert($this->table, $data);
-            $id_berkas = (int) $this->db->insert_id();
+        $data['id_pegawai'] = (int) $id_pegawai;
+        $data['id_jenis_berkas'] = (int) $id_jenis_berkas;
+        if (!isset($data['created_at'])) {
+            $data['created_at'] = $now;
         }
+        if (!isset($data['updated_at'])) {
+            $data['updated_at'] = $now;
+        }
+
+        $this->db->insert($this->table, $data);
+        $id_berkas = (int) $this->db->insert_id();
 
         if ($this->db->trans_status() === FALSE || !$id_berkas) {
             $this->db->trans_rollback();
@@ -136,10 +124,7 @@ class Pegawai_berkas_model extends CI_Model
 
         $this->db->trans_commit();
 
-        return array(
-            'id_berkas' => $id_berkas,
-            'existing' => $existing,
-        );
+        return $id_berkas;
     }
 
     public function delete_by_id($id_berkas)
