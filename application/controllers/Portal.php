@@ -7,6 +7,7 @@ class Portal extends CI_Controller
     {
         parent::__construct();
         is_logged_in();
+        $this->load->helper('accounting');
     }
 
     public function index()

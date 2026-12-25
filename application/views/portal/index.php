@@ -36,6 +36,8 @@
 .portal-elibrary .portal-icon { background:linear-gradient(135deg,#1b7a6b,#0f4f45); }
 /* Galeri Video dan Foto - Kumpulan Video Edukasi, Dokumentasi & Foto */
 .portal-galeri .portal-icon { background:linear-gradient(135deg,#b83227,#7b241c); }
+/* Sistem Akuntansi Rumah Sakit */
+.portal-akuntansi .portal-icon { background:linear-gradient(135deg,#0d6efd,#083b8c); }
 .portal-new-link {
     display:inline-flex;
     align-items:center;
@@ -103,7 +105,17 @@
             <span class="portal-open">Buka sistem <i class="fas fa-arrow-right"></i></span>
         </a>
         <?php } ?>
-        
+
+        <?php $can_akuntansi = accounting_can('accounting.view'); if ($can_akuntansi) { ?>
+        <!-- SISTEM AKUNTANSI -->
+        <a class="portal-card portal-akuntansi" href="<?php echo site_url('accounting'); ?>">
+            <span class="portal-icon"><i class="fas fa-calculator"></i></span>
+            <h3>AKUNTANSI</h3>
+            <p>Kelola COA, jurnal umum, kas/bank, rekonsiliasi, periode, dan laporan keuangan.</p>
+            <span class="portal-open">Buka sistem <i class="fas fa-arrow-right"></i></span>
+        </a>
+        <?php } ?>
+
         <?php $can_list_indikator = is_menu_accessible('list_indikator'); if ($can_list_indikator || $is_survior) { ?>
         <!-- MUKESPI -->
         <a class="portal-card portal-mukespi<?php echo ($is_survior && !$can_list_indikator) ? ' portal-disabled' : ''; ?>" href="<?php echo site_url('list_indikator'); ?>">

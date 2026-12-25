@@ -415,8 +415,36 @@ class Surat extends CI_Controller
         if (!$allowed) show_error('Anda tidak memiliki akses ke surat ini.', 403);
         $pemohon = $this->db->select('name')->where('id', $surat->id_pemohon)->get('users')->row();
         $surat->pemohon = $pemohon ? $pemohon->name : '-';
-        $data = array('title' => 'Tracking Surat', 'surat' => $surat, 'lampiran' => $this->Surat_lampiran_model->by_surat($id), 'logs' => $this->Surat_log_model->by_surat($id), 'disposisi' => $this->Surat_disposisi_model->by_surat($id), 'role' => $role);
+        $data = array('title' => 'Tracking Surat', 'surat' => $surat, 'lampiran' => $this->Surat_lampiran_model->by_surat($id), 'logs' => $this->Surat_log_model->by_surat($id), 'disposisi' => $this->Surat_disposisi_model->by_surat($id), 'role' => $role, 'dokumen_pasrdi' => $this->Surat_model->get_dokumen_pasrdi($id, $role));
         $this->load->view('template/header', $data); $this->load->view('surat/detail', $data); $this->load->view('template/footer');
+    }
+
+    // AJAX: daftar dokumen surat yang dapat dipilih untuk SI PASRDI.
+    public function pasrdi_dokumen($id)
+    {
+        header('Content-Type: application/json');
+        header('Cache-Control: no-store');
+        $surat = $this->Surat_model->get($id);
+        if (!$surat) {
+            echo json_encode(array('status' => FALSE, 'message' => 'Surat tidak ditemukan.'));
+            return;
+        }
+        $role = $this->role();
+        $uid = (int) $this->session->userdata('id');
+        if (!$this->Surat_model->can_access_surat($surat, $role, $uid)) {
+            echo json_encode(array('status' => FALSE, 'message' => 'Anda tidak memiliki akses ke surat ini.'));
+            return;
+        }
+        echo json_encode(array(
+            'status' => TRUE,
+            'data' => array(
+                'id_surat'      => (int) $surat->id,
+                'no_surat'      => $surat->no_surat,
+                'judul_surat'   => $surat->perihal,
+                'tanggal_surat' => $surat->tanggal_pengajuan,
+                'dokumen'       => $this->Surat_model->get_dokumen_pasrdi($id, $role),
+            ),
+        ));
     }
 
     public function download($id, $type = 'draft', $file = '')

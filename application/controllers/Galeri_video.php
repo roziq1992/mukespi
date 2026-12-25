@@ -16,13 +16,13 @@ if (!defined('BASEPATH'))
 class Galeri_video extends CI_Controller
 {
     /** Jumlah video per halaman pada katalog publik */
-    protected $per_page = 12;
+    protected $per_page = 100;
 
     /** Jumlah video per halaman pada daftar admin */
-    protected $admin_per_page = 20;
+    protected $admin_per_page = 100;
 
     /** Jumlah riwayat per halaman */
-    protected $history_per_page = 20;
+    protected $history_per_page = 100;
 
     public function __construct()
     {

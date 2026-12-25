@@ -912,6 +912,7 @@ class Penilaian_ep extends CI_Controller
 
             $files = $this->Penilaian_ep_model->get_bukti_by_penilaian($penilaian->id_penilaian);
             foreach ($files as $f) {
+                $is_si_office = isset($f->source_module) && $f->source_module === 'si_office';
                 $items[] = array(
                     'id_upload'       => $f->id_upload,
                     'nama_file'       => $f->nama_file,
@@ -924,8 +925,22 @@ class Penilaian_ep extends CI_Controller
                     'boleh_nilai'     => $boleh_nilai,
                     'keterangan'      => $this->_is_surveior() ? '' : $f->keterangan,
                     'uploaded_by'     => $f->uploaded_by,
+                    'uploaded_by_name'=> $is_si_office && !empty($f->uploaded_by_name) ? $f->uploaded_by_name : $f->uploaded_by,
                     'uploaded_at'     => $f->uploaded_at,
                     'jenis_penilaian' => $jenis,
+                    'source_module'   => $is_si_office ? 'si_office' : NULL,
+                    'source_label'    => $is_si_office ? ($f->source_label ?: 'SI Office') : NULL,
+                    'is_si_office'    => $is_si_office,
+                    'nama_dokumen_asli' => $is_si_office ? ($f->nama_dokumen_asli ?: $f->nama_file) : NULL,
+                    'no_surat'        => $is_si_office ? $f->no_surat : NULL,
+                    'judul_surat'     => $is_si_office ? $f->judul_surat : NULL,
+                    'tanggal_surat'   => $is_si_office ? $f->tanggal_surat : NULL,
+                    'url_sumber'      => $is_si_office
+                                             ? site_url('penilaian_ep/lihat_dokumen_sumber/' . $f->id_upload)
+                                             : NULL,
+                    'url_unduh_sumber'=> ($is_si_office && $boleh_download)
+                                             ? site_url('penilaian_ep/unduh_dokumen_sumber/' . $f->id_upload)
+                                             : NULL,
                 );
             }
         }
@@ -1426,6 +1441,378 @@ class Penilaian_ep extends CI_Controller
             'sukses'  => $sukses,
             'gagal'   => $gagal,
         ));
+    }
+
+    // ================= INTEGRASI SI OFFICE -> SI PASRDI =================
+
+    private function _role_surat()
+    {
+        $id = (int) $this->session->userdata('role_id');
+        if ($id === 1) return 'admin';
+        if ($id === 5) return 'sekretaris';
+        if ($id === 4) return 'direktur';
+        if ($id === 6) return 'hrd';
+        return 'user';
+    }
+
+    private function _json($data)
+    {
+        header('Content-Type: application/json');
+        header('Cache-Control: no-store');
+        echo json_encode($data);
+    }
+
+    // AJAX: daftar Pokja yang boleh diunggahi bukti oleh user login.
+    public function pasrdi_pokja()
+    {
+        $rows = $this->db->where('active', 'Y')->order_by('id', 'ASC')->get('pokja')->result();
+        $data = array();
+        foreach ($rows as $row) {
+            if (!$this->_boleh_nilai_pokja((int) $row->id)) continue;
+            $data[] = array(
+                'id'    => (int) $row->id,
+                'bab'   => $row->bab,
+                'ket'   => $row->ket,
+                'label' => $row->bab . ' - ' . $row->ket,
+            );
+        }
+        $this->_json(array('status' => TRUE, 'data' => $data));
+    }
+
+    // AJAX: daftar Standar aktif pada Pokja terpilih.
+    public function pasrdi_standar($id_pokja = 0)
+    {
+        $id_pokja = (int) $id_pokja;
+        if (!$this->_boleh_nilai_pokja($id_pokja)) {
+            $this->_json(array('status' => FALSE, 'message' => 'Anda tidak punya hak upload bukti di pokja ini.'));
+            return;
+        }
+        $pokja = $this->db->where('id', $id_pokja)->where('active', 'Y')->get('pokja')->row();
+        if (!$pokja) {
+            $this->_json(array('status' => FALSE, 'message' => 'Pokja tidak ditemukan atau tidak aktif.'));
+            return;
+        }
+        $rows = $this->Penilaian_ep_model->get_standar_by_pokja($pokja->bab);
+        $data = array();
+        foreach ($rows as $row) {
+            $data[] = array(
+                'id'    => (int) $row->id_standar,
+                'no'    => $row->no_standar,
+                'label' => 'Standar ' . $row->no_standar . ' - ' . $row->isi_standar,
+            );
+        }
+        $this->_json(array('status' => TRUE, 'data' => $data));
+    }
+
+    // AJAX: daftar EP aktif pada Standar terpilih.
+    public function pasrdi_ep($id_standar = 0)
+    {
+        $id_standar = (int) $id_standar;
+        $standar = $this->db->where('id_standar', $id_standar)->where('active', 'Y')->get('standar')->row();
+        if (!$standar) {
+            $this->_json(array('status' => FALSE, 'message' => 'Standar tidak ditemukan atau tidak aktif.'));
+            return;
+        }
+        $id_pokja = $this->_id_pokja_dari_standar($id_standar);
+        if (!$this->_boleh_nilai_pokja($id_pokja)) {
+            $this->_json(array('status' => FALSE, 'message' => 'Anda tidak punya hak upload bukti di pokja ini.'));
+            return;
+        }
+        $rows = $this->Penilaian_ep_model->get_ep_by_standar($id_standar);
+        $data = array();
+        foreach ($rows as $row) {
+            $no_tampil = ($row->no_urut !== NULL) ? (int) $row->no_urut : (int) $row->no_ep;
+            $huruf = $this->_nomor_ep_huruf($no_tampil);
+            $isi = trim((string) $row->isi_ep);
+            if (function_exists('mb_substr')) {
+                $isi_pendek = mb_substr($isi, 0, 140, 'UTF-8');
+            } else {
+                $isi_pendek = substr($isi, 0, 140);
+            }
+            $data[] = array(
+                'id'    => (int) $row->id_ep,
+                'no'    => $no_tampil,
+                'label' => 'EP ' . $huruf . ' - ' . $isi_pendek,
+            );
+        }
+        $this->_json(array('status' => TRUE, 'data' => $data));
+    }
+
+    // AJAX POST: salin dokumen surat ke SI PASRDI sebagai bukti EP.
+    // Dokumen asli pada modul surat hanya dibaca, tidak diubah/dihapus.
+    public function upload_dari_surat()
+    {
+        if (strtolower($this->input->method()) !== 'post') {
+            $this->_json(array('status' => FALSE, 'message' => 'Metode request tidak valid.'));
+            return;
+        }
+
+        $periode = $this->_active_periode();
+        if (!$periode) {
+            $this->_json(array('status' => FALSE, 'message' => 'Tidak ada periode akreditasi aktif.'));
+            return;
+        }
+
+        $id_surat        = (int) $this->input->post('id_surat', TRUE);
+        $source_ref_type = trim((string) $this->input->post('source_ref_type', TRUE));
+        $source_ref_id   = (int) $this->input->post('source_ref_id', TRUE);
+        $id_pokja        = (int) $this->input->post('id_pokja', TRUE);
+        $id_standar      = (int) $this->input->post('id_standar', TRUE);
+        $id_ep           = (int) $this->input->post('id_ep', TRUE);
+        $keterangan      = trim((string) $this->input->post('keterangan', TRUE));
+
+        if (!$id_surat || $source_ref_type === '' || !$source_ref_id || !$id_pokja || !$id_standar || !$id_ep) {
+            $this->_json(array('status' => FALSE, 'message' => 'Data surat, dokumen, Pokja, Standar, dan EP wajib dipilih.'));
+            return;
+        }
+
+        $this->load->model('Surat_model');
+        $surat = $this->Surat_model->get($id_surat);
+        if (!$surat) {
+            $this->_json(array('status' => FALSE, 'message' => 'Surat tidak ditemukan.'));
+            return;
+        }
+        if (!$this->Surat_model->can_access_surat($surat, $this->_role_surat(), (int) $this->session->userdata('id'))) {
+            $this->_json(array('status' => FALSE, 'message' => 'Anda tidak memiliki akses ke surat ini.'));
+            return;
+        }
+
+        $dokumen = NULL;
+        foreach ($this->Surat_model->get_dokumen_pasrdi($id_surat, $this->_role_surat()) as $doc) {
+            if ($doc['source_ref_type'] === $source_ref_type && (int) $doc['source_ref_id'] === $source_ref_id) {
+                $dokumen = $doc;
+                break;
+            }
+        }
+        if (!$dokumen) {
+            $this->_json(array('status' => FALSE, 'message' => 'Dokumen tidak ditemukan pada surat ini.'));
+            return;
+        }
+
+        $ext = strtolower(pathinfo((string) $dokumen['nama_file'], PATHINFO_EXTENSION));
+        if (!in_array($ext, $this->ekstensi_bukti, TRUE)) {
+            $this->_json(array('status' => FALSE, 'message' => 'Format .' . $ext . ' tidak diizinkan. SI PASRDI hanya menerima PDF atau JPG.'));
+            return;
+        }
+
+        $root = realpath(FCPATH . 'uploads/surat');
+        $full = realpath(FCPATH . str_replace(array('/', '\\'), DIRECTORY_SEPARATOR, ltrim((string) $dokumen['path_file'], '/\\')));
+        $root_norm = $root !== FALSE ? rtrim(strtolower(str_replace('\\', '/', $root)), '/') . '/' : '';
+        $full_norm = $full !== FALSE ? strtolower(str_replace('\\', '/', $full)) : '';
+        if ($root === FALSE || $full === FALSE || !is_file($full) || strpos($full_norm, $root_norm) !== 0) {
+            $this->_json(array('status' => FALSE, 'message' => 'File dokumen asli tidak ditemukan atau berada di luar folder yang diizinkan.'));
+            return;
+        }
+        if (filesize($full) > 5 * 1024 * 1024) {
+            $this->_json(array('status' => FALSE, 'message' => 'Ukuran file melebihi 5 MB.'));
+            return;
+        }
+
+        $pokja = $this->db->where('id', $id_pokja)->where('active', 'Y')->get('pokja')->row();
+        if (!$pokja) {
+            $this->_json(array('status' => FALSE, 'message' => 'Pokja tidak ditemukan atau tidak aktif.'));
+            return;
+        }
+        $standar = $this->db->where('id_standar', $id_standar)->where('active', 'Y')->get('standar')->row();
+        if (!$standar || $standar->bab !== $pokja->bab) {
+            $this->_json(array('status' => FALSE, 'message' => 'Standar tidak sesuai dengan Pokja yang dipilih.'));
+            return;
+        }
+        if (!$this->_ep_tersedia($id_ep)) {
+            $this->_json(array('status' => FALSE, 'message' => 'EP tidak tersedia atau tidak aktif.'));
+            return;
+        }
+        $ep = $this->Penilaian_ep_model->get_ep_by_id($id_ep);
+        if (!$ep || (int) $ep->id_standar !== $id_standar) {
+            $this->_json(array('status' => FALSE, 'message' => 'EP tidak sesuai dengan Standar yang dipilih.'));
+            return;
+        }
+        if (!$this->_boleh_nilai_pokja($id_pokja)) {
+            $this->_json(array('status' => FALSE, 'message' => 'Anda tidak punya hak upload bukti di pokja ini.'));
+            return;
+        }
+
+        $jenis = $this->_jenis_penilaian_saya();
+        $email = (string) $this->session->userdata('email');
+        $nama_user = (string) $this->session->userdata('name');
+        $now = date('Y-m-d H:i:s');
+
+        $this->db->trans_begin();
+
+        $id_penilaian = $this->Penilaian_ep_model->get_or_create_penilaian(
+            $periode->id_periode,
+            $id_ep,
+            $jenis,
+            $email
+        );
+
+        $existing = $this->Penilaian_ep_model->get_bukti_by_source(
+            $id_penilaian,
+            'si_office',
+            $source_ref_type,
+            $source_ref_id
+        );
+        if ($existing) {
+            $this->db->trans_rollback();
+            $this->_json(array(
+                'status'    => FALSE,
+                'duplicate' => TRUE,
+                'message'   => 'Dokumen "' . $dokumen['nama_file'] . '" sudah pernah diunggah ke EP ini dari SI Office.',
+                'data'      => array(
+                    'id_upload' => (int) $existing->id_upload,
+                    'nama_file' => $existing->nama_file,
+                ),
+            ));
+            return;
+        }
+
+        $upload_path = FCPATH . $this->upload_folder;
+        if (!is_dir($upload_path)) {
+            mkdir($upload_path, 0755, TRUE);
+        }
+        $nama_simpan = bin2hex(random_bytes(16)) . '.' . $ext;
+        $dest = $upload_path . $nama_simpan;
+        if (!copy($full, $dest)) {
+            $this->db->trans_rollback();
+            $this->_json(array('status' => FALSE, 'message' => 'Gagal menyalin dokumen ke folder bukti SI PASRDI.'));
+            return;
+        }
+
+        $keterangan_simpan = $keterangan !== '' ? $keterangan : ('Diunggah dari SI Office: ' . $surat->perihal);
+        if (function_exists('mb_substr')) {
+            $keterangan_simpan = mb_substr($keterangan_simpan, 0, 255, 'UTF-8');
+        } else {
+            $keterangan_simpan = substr($keterangan_simpan, 0, 255);
+        }
+
+        $data_bukti = array(
+            'id_penilaian'      => $id_penilaian,
+            'nama_file'         => $dokumen['nama_file'],
+            'path_file'         => $this->upload_folder . $nama_simpan,
+            'keterangan'        => $keterangan_simpan,
+            'uploaded_by'       => $email,
+            'uploaded_at'       => $now,
+            'source_module'     => 'si_office',
+            'source_label'      => 'SI Office',
+            'source_ref_type'   => $source_ref_type,
+            'source_ref_id'     => $source_ref_id,
+            'id_surat'          => (int) $surat->id,
+            'no_surat'          => $surat->no_surat,
+            'judul_surat'       => $surat->perihal,
+            'nama_dokumen_asli' => $dokumen['nama_file'],
+            'tanggal_surat'     => $surat->tanggal_pengajuan,
+            'uploaded_by_name'  => $nama_user,
+        );
+        $id_upload = $this->Penilaian_ep_model->insert_bukti($data_bukti);
+        if (!$id_upload) {
+            $this->db->trans_rollback();
+            @unlink($dest);
+            $this->_json(array('status' => FALSE, 'message' => 'Gagal menyimpan data bukti SI PASRDI.'));
+            return;
+        }
+
+        $this->Penilaian_ep_model->insert_bukti_source(array(
+            'id_upload'          => $id_upload,
+            'id_penilaian'       => $id_penilaian,
+            'id_surat'           => (int) $surat->id,
+            'id_lampiran'        => $dokumen['id_lampiran'] !== NULL ? (int) $dokumen['id_lampiran'] : NULL,
+            'source_ref_type'    => $source_ref_type,
+            'source_ref_id'      => $source_ref_id,
+            'id_pokja'           => $id_pokja,
+            'id_standar'         => $id_standar,
+            'id_ep'              => $id_ep,
+            'source_module'      => 'si_office',
+            'source_label'       => 'SI Office',
+            'no_surat'           => $surat->no_surat,
+            'judul_surat'        => $surat->perihal,
+            'nama_dokumen_asli'  => $dokumen['nama_file'],
+            'path_dokumen_asli'  => $dokumen['path_file'],
+            'tanggal_surat'      => $surat->tanggal_pengajuan,
+            'uploaded_by_user_id'=> (int) $this->session->userdata('id'),
+            'uploaded_by_name'   => $nama_user,
+            'uploaded_by_email'  => $email,
+            'created_at'         => $now,
+        ));
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            @unlink($dest);
+            $this->_json(array('status' => FALSE, 'message' => 'Transaksi penyimpanan bukti gagal. Silakan coba lagi.'));
+            return;
+        }
+        $this->db->trans_commit();
+
+        $this->_json(array(
+            'status'  => TRUE,
+            'message' => 'Dokumen "' . $dokumen['nama_file'] . '" berhasil diunggah ke SI PASRDI.',
+            'data'    => array(
+                'id_upload'     => (int) $id_upload,
+                'id_penilaian'  => (int) $id_penilaian,
+                'nama_file'     => $dokumen['nama_file'],
+                'source_module' => 'si_office',
+                'source_label'  => 'SI Office',
+                'id_pokja'      => $id_pokja,
+                'id_standar'    => $id_standar,
+                'id_ep'         => $id_ep,
+            ),
+        ));
+    }
+
+    // Buka dokumen asli dari SI Office (read-only) melalui jalur terotorisasi.
+    public function lihat_dokumen_sumber($id_upload)
+    {
+        $file = $this->_ambil_bukti_terotorisasi($id_upload);
+        if ($file === FALSE) {
+            show_error('Dokumen tidak ditemukan atau Anda tidak punya akses.', 403);
+            return;
+        }
+        $source = $this->Penilaian_ep_model->get_source_by_upload((int) $id_upload);
+        if (!$source || empty($source->path_dokumen_asli)) {
+            show_error('Dokumen sumber tidak ditemukan.', 404);
+            return;
+        }
+        $full = $this->_path_dokumen_surat_aman($source->path_dokumen_asli);
+        if ($full === FALSE) {
+            show_error('Dokumen sumber tidak ditemukan.', 404);
+            return;
+        }
+        $this->_kirim_file($full, $source->nama_dokumen_asli, 'inline');
+    }
+
+    // Unduh dokumen asli dari SI Office (read-only) melalui jalur terotorisasi.
+    public function unduh_dokumen_sumber($id_upload)
+    {
+        $file = $this->_ambil_bukti_terotorisasi($id_upload);
+        if ($file === FALSE) {
+            show_error('Dokumen tidak ditemukan atau Anda tidak punya akses.', 403);
+            return;
+        }
+        if (!$file->boleh_download) {
+            show_error('Anda tidak punya hak download dokumen pada pokja ini.', 403);
+            return;
+        }
+        $source = $this->Penilaian_ep_model->get_source_by_upload((int) $id_upload);
+        if (!$source || empty($source->path_dokumen_asli)) {
+            show_error('Dokumen sumber tidak ditemukan.', 404);
+            return;
+        }
+        $full = $this->_path_dokumen_surat_aman($source->path_dokumen_asli);
+        if ($full === FALSE) {
+            show_error('Dokumen sumber tidak ditemukan.', 404);
+            return;
+        }
+        $this->_kirim_file($full, $source->nama_dokumen_asli, 'attachment');
+    }
+
+    private function _path_dokumen_surat_aman($relative)
+    {
+        $root = realpath(FCPATH . 'uploads/surat');
+        $full = realpath(FCPATH . str_replace(array('/', '\\'), DIRECTORY_SEPARATOR, ltrim((string) $relative, '/\\')));
+        if ($root === FALSE || $full === FALSE || !is_file($full)) return FALSE;
+        $root_norm = rtrim(strtolower(str_replace('\\', '/', $root)), '/') . '/';
+        $full_norm = strtolower(str_replace('\\', '/', $full));
+        if (strpos($full_norm, $root_norm) !== 0) return FALSE;
+        return $full;
     }
 
     // ================= AJAX: HAPUS BUKTI =================

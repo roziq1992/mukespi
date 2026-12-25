@@ -43,20 +43,53 @@ class Excel_io
     public function build($headers, $rows, $sheet = 'Sheet1')
     {
         $path = tempnam(sys_get_temp_dir(), 'xl');
-        $zip  = new ZipArchive();
-        if ($zip->open($path, ZipArchive::OVERWRITE) !== TRUE) {
-            show_error('Tidak dapat membuat berkas Excel.');
+        $entries = array(
+            '[Content_Types].xml' => $this->xmlContentTypes(),
+            '_rels/.rels' => $this->xmlRootRels(),
+            'xl/workbook.xml' => $this->xmlWorkbook($sheet),
+            'xl/_rels/workbook.xml.rels' => $this->xmlWorkbookRels(),
+            'xl/styles.xml' => $this->xmlStyles(),
+            'xl/worksheets/sheet1.xml' => $this->xmlSheet($headers, $rows),
+        );
+
+        if (class_exists('ZipArchive')) {
+            $zip = new ZipArchive();
+            if ($zip->open($path, ZipArchive::OVERWRITE) !== TRUE) {
+                show_error('Tidak dapat membuat berkas Excel.');
+            }
+            foreach ($entries as $name => $content) {
+                $zip->addFromString($name, $content);
+            }
+            $zip->close();
+        } else {
+            if (file_put_contents($path, $this->_build_zip($entries)) === FALSE) {
+                show_error('Tidak dapat membuat berkas Excel.');
+            }
         }
 
-        $zip->addFromString('[Content_Types].xml', $this->xmlContentTypes());
-        $zip->addFromString('_rels/.rels', $this->xmlRootRels());
-        $zip->addFromString('xl/workbook.xml', $this->xmlWorkbook($sheet));
-        $zip->addFromString('xl/_rels/workbook.xml.rels', $this->xmlWorkbookRels());
-        $zip->addFromString('xl/styles.xml', $this->xmlStyles());
-        $zip->addFromString('xl/worksheets/sheet1.xml', $this->xmlSheet($headers, $rows));
-        $zip->close();
-
         return $path;
+    }
+
+    private function _build_zip($entries)
+    {
+        $local = '';
+        $central = '';
+        $offset = 0;
+        $count = 0;
+        foreach ($entries as $name => $content) {
+            $name = (string) $name;
+            $content = (string) $content;
+            $size = strlen($content);
+            $crc = crc32($content);
+            $name_len = strlen($name);
+            $header = pack('VvvvvvVVVvv', 0x04034b50, 20, 0, 0, 0, 0x21, $crc, $size, $size, $name_len, 0);
+            $local .= $header . $name . $content;
+            $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014b50, 20, 20, 0, 0, 0, 0x21, $crc, $size, $size, $name_len, 0, 0, 0, 0, 0, $offset) . $name;
+            $offset += strlen($header) + $name_len + $size;
+            $count++;
+        }
+        $eocd = pack('VvvvvVVv', 0x06054b50, 0, 0, $count, $count, strlen($central), $offset, 0);
+        return $local . $central . $eocd;
     }
 
     private function xmlContentTypes()
@@ -183,6 +216,9 @@ class Excel_io
 
     public function read_xlsx($path)
     {
+        if (!class_exists('ZipArchive')) {
+            return FALSE;
+        }
         $zip = new ZipArchive();
         if ($zip->open($path) !== TRUE) {
             return FALSE;

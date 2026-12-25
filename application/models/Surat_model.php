@@ -75,4 +75,44 @@ class Surat_model extends CI_Model
             ->get()
             ->result();
     }
+
+    public function can_access_surat($surat, $role, $user_id)
+    {
+        if (!$surat) return FALSE;
+        if (in_array($role, array('admin', 'sekretaris', 'direktur'), TRUE)) return TRUE;
+        if ($role === 'hrd') return $this->can_hrd_view($surat, $user_id);
+        $uid = (int) $user_id;
+        if ((int) $surat->id_pemohon === $uid) return TRUE;
+        return $this->db->where('id_surat', (int) $surat->id)
+            ->where('ke_user', $uid)
+            ->count_all_results('surat_disposisi') > 0;
+    }
+
+    // Dokumen surat yang dapat diunggah ke SI PASRDI: hanya dokumen final.
+    // Hanya membaca metadata; tidak mengubah file atau baris surat/lampiran.
+    public function get_dokumen_pasrdi($id_surat, $role = NULL)
+    {
+        $surat = $this->get($id_surat);
+        if (!$surat) return array();
+
+        if ($role === 'user' && !in_array($surat->status, array('Ditandatangani', 'Didisposisikan', 'Selesai'), TRUE)) {
+            return array();
+        }
+
+        $path = $surat->file_final ?: $surat->file_ber_nomor;
+        if (!$path) return array();
+
+        $path = (string) $path;
+        $nama = basename(str_replace('\\', '/', $path));
+        return array(array(
+            'source_ref_type' => 'surat_final',
+            'source_ref_id'   => (int) $surat->id,
+            'id_lampiran'     => NULL,
+            'nama_file'       => $nama,
+            'path_file'       => $path,
+            'label'           => 'Dokumen Final (' . $nama . ')',
+            'ext'             => strtolower(pathinfo($nama, PATHINFO_EXTENSION)),
+            'exists'          => is_file(FCPATH . ltrim(str_replace('\\', '/', $path), '/')),
+        ));
+    }
 }

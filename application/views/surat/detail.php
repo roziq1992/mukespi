@@ -89,6 +89,7 @@ $proses_ulang = in_array($surat->status, $status_bisa_ulang, TRUE);
     <ul class="eo-file-list">
         <?php if ($final_ready && ($surat->file_final || $surat->file_ber_nomor)): ?>
             <li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/final'); ?>"><i class="fas fa-file-signature"></i> Dokumen Final</a></li>
+            <li><button type="button" class="btn btn-sm btn-outline-primary" onclick="bukaModalPasrdi('surat_final', <?php echo (int) $surat->id; ?>)"><i class="fas fa-upload mr-1"></i> Unggah Dokumen Final ke SI PASRDI</button></li>
         <?php endif; ?>
     </ul>
     <?php if ($surat->status === 'Ditolak'): ?>
@@ -101,9 +102,283 @@ $proses_ulang = in_array($surat->status, $status_bisa_ulang, TRUE);
         <small class="text-muted d-block mt-2"><i class="fas fa-check-circle mr-1"></i> Dokumen final telah tersedia dan dapat diunduh.</small>
     <?php endif; ?>
 <?php else: ?>
-    <ul class="eo-file-list"><?php if ($surat->file_draft): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/draft'); ?>"><i class="fas fa-file-word"></i> Draft</a></li><?php endif; ?><?php if ($surat->file_ber_nomor): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/numbered'); ?>"><i class="fas fa-file-alt"></i> Bernomor</a></li><?php endif; ?><?php if ($surat->file_final): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/final'); ?>"><i class="fas fa-file-signature"></i> Final</a></li><?php endif; ?></ul>
+    <ul class="eo-file-list">
+        <?php if ($surat->file_draft): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/draft'); ?>"><i class="fas fa-file-word"></i> Draft</a></li><?php endif; ?>
+        <?php if ($surat->file_ber_nomor): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/numbered'); ?>"><i class="fas fa-file-alt"></i> Bernomor</a></li><?php endif; ?>
+        <?php if ($surat->file_final): ?><li><a class="eo-file" href="<?php echo site_url('surat/download/' . $surat->id . '/final'); ?>"><i class="fas fa-file-signature"></i> Final</a></li><?php endif; ?>
+    </ul>
+    <?php if ($surat->file_final || $surat->file_ber_nomor): ?>
+        <div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary" onclick="bukaModalPasrdi('surat_final', <?php echo (int) $surat->id; ?>)"><i class="fas fa-upload mr-1"></i> Unggah Dokumen Final ke SI PASRDI</button></div>
+    <?php endif; ?>
 <?php endif; ?>
 </div><?php if ($lampiran): ?><div class="mt-3"><span class="eo-info-label">Lampiran</span><ul class="eo-file-list"><?php foreach ($lampiran as $file): ?><li><a class="eo-file" href="<?php echo site_url('surat/lampiran/' . $file->id); ?>"><i class="fas fa-paperclip"></i> <?php echo html_escape($file->nama_file); ?></a></li><?php endforeach; ?></ul></div><?php endif; ?></div></div>
 
     <div class="row"><div class="col-lg-7"><div class="eo-panel"><div class="eo-panel-head"><div><h2>Riwayat Aktivitas</h2><p>Catatan perubahan status surat</p></div><i class="fas fa-route text-primary"></i></div><div class="eo-panel-body"><div class="eo-timeline"><?php if (!$logs): ?><div class="eo-empty">Belum ada riwayat aktivitas.</div><?php endif; ?><?php foreach ($logs as $log): ?><div class="eo-event"><div class="eo-event-title"><?php echo html_escape($log->aksi); ?></div><div class="eo-event-meta"><i class="fas fa-user-circle mr-1"></i><?php echo html_escape($log->user_name ?: 'System'); ?> <span class="mx-1">·</span> <?php echo html_escape($log->created_at); ?></div><?php if ($log->keterangan): ?><div class="eo-event-note"><?php echo html_escape($log->keterangan); ?></div><?php endif; ?></div><?php endforeach; ?></div></div></div></div><div class="col-lg-5"><div class="eo-panel"><div class="eo-panel-head"><div><h2>Disposisi</h2><p>Instruksi dan tindak lanjut</p></div><i class="fas fa-share text-warning"></i></div><div class="eo-panel-body"><?php if (!$disposisi): ?><div class="eo-empty">Belum ada disposisi.</div><?php endif; ?><?php foreach ($disposisi as $item): ?><div class="eo-disposition"><strong><?php echo html_escape($item->dari_nama); ?> &rarr; <?php echo html_escape($item->ke_nama ?: $item->ke_bagian); ?></strong><?php if ($item->ke_jabatan): ?><br><small class="text-muted"><?php echo html_escape($item->ke_jabatan); ?></small><?php endif; ?><br><?php echo html_escape($item->catatan); ?><br><span class="badge badge-secondary mt-1"><?php echo html_escape($item->status); ?></span><?php if ($item->status !== 'Selesai' && ((int) $item->ke_user === (int) $this->session->userdata('id') || (int) $this->session->userdata('role_id') === 1)): ?><form method="post" action="<?php echo site_url('surat/disposisi/selesai/' . $item->id); ?>" class="mt-2"><button class="btn btn-sm btn-success"><i class="fas fa-check"></i> Tandai Selesai</button></form><?php endif; ?></div><?php endforeach; ?></div></div></div></div>
 </div>
+
+<!-- ================= MODAL UNGGAH DOKUMEN KE SI PASRDI ================= -->
+<div class="modal fade" id="modalPasrdi" tabindex="-1" role="dialog" aria-labelledby="modalPasrdiLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius:12px; overflow:hidden;">
+            <div class="modal-header" style="background:#102a43; color:#fff;">
+                <h5 class="modal-title" id="modalPasrdiLabel"><i class="fas fa-upload mr-2"></i>Unggah Dokumen ke SI PASRDI</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true" style="color:#fff;">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="small font-weight-bold">Dokumen dari SI Office</label>
+                    <select id="pasrdiDokumen" class="form-control"><option value="">Memuat dokumen...</option></select>
+                    <small class="text-muted">Hanya PDF/JPG maksimal 5 MB. Dokumen asli pada modul surat tidak diubah atau dihapus.</small>
+                </div>
+                <div class="form-group">
+                    <label class="small font-weight-bold">Pokja</label>
+                    <select id="pasrdiPokja" class="form-control"><option value="">-- Pilih Pokja --</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="small font-weight-bold">Standar</label>
+                    <select id="pasrdiStandar" class="form-control" disabled><option value="">-- Pilih Standar --</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="small font-weight-bold">EP (Elemen Penilaian)</label>
+                    <select id="pasrdiEp" class="form-control" disabled><option value="">-- Pilih EP --</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="small font-weight-bold">Keterangan (opsional)</label>
+                    <input type="text" id="pasrdiKeterangan" class="form-control" maxlength="255" placeholder="Keterangan tambahan">
+                </div>
+                <div id="pasrdiStatus" class="alert" style="display:none;" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="pasrdiBtnUpload" style="background:#102a43; border:none;">
+                    <i class="fas fa-upload mr-1"></i> Unggah ke SI PASRDI
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.addEventListener('load', function () {
+    var $ = window.jQuery;
+    if (!$) return;
+
+    var SURAT_ID = <?php echo (int) $surat->id; ?>;
+    var URL_DOKUMEN = <?php echo json_encode(site_url('surat/pasrdi_dokumen/' . (int) $surat->id)); ?>;
+    var URL_POKJA = <?php echo json_encode(site_url('penilaian_ep/pasrdi_pokja')); ?>;
+    var URL_STANDAR = <?php echo json_encode(site_url('penilaian_ep/pasrdi_standar')); ?>;
+    var URL_EP = <?php echo json_encode(site_url('penilaian_ep/pasrdi_ep')); ?>;
+    var URL_UPLOAD = <?php echo json_encode(site_url('penilaian_ep/upload_dari_surat')); ?>;
+    var CSRF_ON = <?php echo config_item('csrf_protection') ? 'true' : 'false'; ?>;
+    var CSRF_NAME = <?php echo json_encode($this->security->get_csrf_token_name()); ?>;
+    var CSRF_HASH = <?php echo json_encode($this->security->get_csrf_hash()); ?>;
+    var pendingRef = null;
+
+    function isiSelect($select, rows, placeholder) {
+        $select.empty().append($('<option>').val('').text(placeholder));
+        (rows || []).forEach(function (row) {
+            $select.append($('<option>').val(row.id).text(row.label));
+        });
+    }
+
+    function tampilStatus(type, message) {
+        var $box = $('#pasrdiStatus');
+        $box.removeClass('alert-success alert-danger alert-warning alert-info')
+            .addClass('alert-' + type)
+            .text(message || '')
+            .show();
+    }
+
+    function resetDiBawahPokja() {
+        isiSelect($('#pasrdiStandar'), [], '-- Pilih Standar --');
+        isiSelect($('#pasrdiEp'), [], '-- Pilih EP --');
+        $('#pasrdiStandar').prop('disabled', true);
+        $('#pasrdiEp').prop('disabled', true);
+    }
+
+    function muatDokumen(callback) {
+        var $select = $('#pasrdiDokumen');
+        $select.empty().append($('<option>').val('').text('Memuat dokumen...'));
+        $.ajax({
+            url: URL_DOKUMEN,
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                $select.empty().append($('<option>').val('').text('-- Pilih Dokumen --'));
+                if (!res || !res.status) {
+                    tampilStatus('danger', (res && res.message) ? res.message : 'Gagal memuat dokumen surat.');
+                    return;
+                }
+                (res.data.dokumen || []).forEach(function (doc) {
+                    var ext = (doc.ext || '').toLowerCase();
+                    var didukung = ['pdf', 'jpg', 'jpeg'].indexOf(ext) > -1;
+                    var label = doc.label;
+                    if (!doc.exists) label += ' (file tidak ditemukan)';
+                    else if (!didukung) label += ' (format .' + ext + ' tidak didukung SI PASRDI)';
+                    $select.append($('<option>')
+                        .val(doc.source_ref_type + '|' + doc.source_ref_id)
+                        .text(label)
+                        .prop('disabled', !doc.exists || !didukung));
+                });
+                var $enabled = $select.find('option').filter(function () {
+                    return this.value !== '' && !this.disabled;
+                });
+                var punyaPending = pendingRef && $select.find('option').filter(function () {
+                    return this.value === pendingRef && !this.disabled;
+                }).length;
+                if (punyaPending) {
+                    $select.val(pendingRef);
+                } else if ($enabled.length) {
+                    $select.val($enabled.first().val());
+                }
+                if (typeof callback === 'function') callback();
+            },
+            error: function () {
+                $select.empty().append($('<option>').val('').text('-- Gagal memuat dokumen --'));
+                tampilStatus('danger', 'Terjadi kesalahan saat memuat dokumen surat.');
+            }
+        });
+    }
+
+    window.bukaModalPasrdi = function (refType, refId) {
+        pendingRef = refType + '|' + refId;
+        $('#pasrdiStatus').hide().text('');
+        $('#pasrdiKeterangan').val('');
+        isiSelect($('#pasrdiPokja'), [], '-- Pilih Pokja --');
+        resetDiBawahPokja();
+        $('#modalPasrdi').modal('show');
+
+        muatDokumen();
+
+        $.ajax({
+            url: URL_POKJA,
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (!res || !res.status) {
+                    tampilStatus('danger', (res && res.message) ? res.message : 'Gagal memuat daftar Pokja.');
+                    return;
+                }
+                isiSelect($('#pasrdiPokja'), res.data || [], '-- Pilih Pokja --');
+            },
+            error: function () {
+                tampilStatus('danger', 'Terjadi kesalahan saat memuat daftar Pokja.');
+            }
+        });
+    };
+
+    $('#pasrdiPokja').on('change', function () {
+        var idPokja = $(this).val();
+        resetDiBawahPokja();
+        if (!idPokja) return;
+        var $standar = $('#pasrdiStandar');
+        isiSelect($standar, [], 'Memuat Standar...');
+        $standar.prop('disabled', true);
+        $.ajax({
+            url: URL_STANDAR + '/' + encodeURIComponent(idPokja),
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (!res || !res.status) {
+                    isiSelect($standar, [], '-- Pilih Standar --');
+                    tampilStatus('danger', (res && res.message) ? res.message : 'Gagal memuat Standar.');
+                    return;
+                }
+                isiSelect($standar, res.data || [], '-- Pilih Standar --');
+                $standar.prop('disabled', false);
+            },
+            error: function () {
+                isiSelect($standar, [], '-- Pilih Standar --');
+                tampilStatus('danger', 'Terjadi kesalahan saat memuat Standar.');
+            }
+        });
+    });
+
+    $('#pasrdiStandar').on('change', function () {
+        var idStandar = $(this).val();
+        var $ep = $('#pasrdiEp');
+        isiSelect($ep, [], '-- Pilih EP --');
+        $ep.prop('disabled', true);
+        if (!idStandar) return;
+        isiSelect($ep, [], 'Memuat EP...');
+        $.ajax({
+            url: URL_EP + '/' + encodeURIComponent(idStandar),
+            method: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                if (!res || !res.status) {
+                    isiSelect($ep, [], '-- Pilih EP --');
+                    tampilStatus('danger', (res && res.message) ? res.message : 'Gagal memuat EP.');
+                    return;
+                }
+                isiSelect($ep, res.data || [], '-- Pilih EP --');
+                $ep.prop('disabled', false);
+            },
+            error: function () {
+                isiSelect($ep, [], '-- Pilih EP --');
+                tampilStatus('danger', 'Terjadi kesalahan saat memuat EP.');
+            }
+        });
+    });
+
+    $('#pasrdiBtnUpload').on('click', function () {
+        var $btn = $(this);
+        var ref = ($('#pasrdiDokumen').val() || '').split('|');
+        var idPokja = $('#pasrdiPokja').val();
+        var idStandar = $('#pasrdiStandar').val();
+        var idEp = $('#pasrdiEp').val();
+
+        if (ref.length !== 2 || !ref[0] || !ref[1]) {
+            var $enabledDocs = $('#pasrdiDokumen option:enabled').filter(function () {
+                return this.value !== '';
+            });
+            tampilStatus('warning', $enabledDocs.length
+                ? 'Pilih dokumen terlebih dahulu.'
+                : 'Dokumen final belum tersedia atau formatnya tidak didukung SI PASRDI (hanya PDF/JPG).');
+            return;
+        }
+        if (!idPokja) { tampilStatus('warning', 'Pilih Pokja terlebih dahulu.'); return; }
+        if (!idStandar) { tampilStatus('warning', 'Pilih Standar terlebih dahulu.'); return; }
+        if (!idEp) { tampilStatus('warning', 'Pilih EP terlebih dahulu.'); return; }
+
+        var fd = new FormData();
+        fd.append('id_surat', SURAT_ID);
+        fd.append('source_ref_type', ref[0]);
+        fd.append('source_ref_id', ref[1]);
+        fd.append('id_pokja', idPokja);
+        fd.append('id_standar', idStandar);
+        fd.append('id_ep', idEp);
+        fd.append('keterangan', $('#pasrdiKeterangan').val() || '');
+        if (CSRF_ON && CSRF_NAME && CSRF_HASH) fd.append(CSRF_NAME, CSRF_HASH);
+
+        $btn.prop('disabled', true);
+        tampilStatus('info', 'Memproses unggahan ke SI PASRDI...');
+
+        $.ajax({
+            url: URL_UPLOAD,
+            method: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.status) {
+                    tampilStatus('success', res.message || 'Dokumen berhasil diunggah ke SI PASRDI.');
+                } else if (res && res.duplicate) {
+                    tampilStatus('warning', res.message || 'Dokumen sudah pernah diunggah (duplikat).');
+                } else {
+                    tampilStatus('danger', (res && res.message) ? res.message : 'Gagal mengunggah dokumen.');
+                }
+            },
+            error: function () {
+                tampilStatus('danger', 'Terjadi kesalahan saat menghubungi server.');
+            },
+            complete: function () {
+                $btn.prop('disabled', false);
+            }
+        });
+    });
+});
+</script>

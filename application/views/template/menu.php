@@ -155,6 +155,7 @@
     .icon-pegawai      { background: linear-gradient(135deg, #4f46e5, #312e81); }
     .icon-elibrary     { background: linear-gradient(135deg, #1b7a6b, #0f4f45); }
     .icon-galeri       { background: linear-gradient(135deg, #b83227, #7b241c); }
+    .icon-akuntansi    { background: linear-gradient(135deg, #0d6efd, #083b8c); }
 
     /* 1. Paksa Modal & Backdrop Bootstrap selalu berada di z-index paling atas */
     .modal-backdrop {
@@ -199,6 +200,50 @@
         <i class="nav-icon-badge icon-monitoring fas fa-th-large"></i>
         <span>Portal Sistem</span>
     </a>
+</li>
+<?php } ?>
+
+<?php $this->load->helper('accounting'); ?>
+<?php if (accounting_can('accounting.view')) { ?>
+<!-- ================= SISTEM AKUNTANSI ================= -->
+<li class="nav-item">
+    <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseAccounting"
+       aria-expanded="false" aria-controls="collapseAccounting"
+       data-tooltip="true" data-placement="right"
+       title="Sistem Akuntansi Rumah Sakit">
+        <i class="nav-icon-badge icon-akuntansi fas fa-calculator"></i>
+        <span>SISTEM AKUNTANSI</span>
+    </a>
+    <div id="collapseAccounting" class="collapse" aria-labelledby="headingAccounting" data-parent="#accordionSidebar">
+        <div class="bg-white py-2 collapse-inner rounded">
+            <h6 class="collapse-header">Akuntansi:</h6>
+            <a class="collapse-item" href="<?=site_url('accounting');?>"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <?php if (accounting_can('accounting.coa.view')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/coa');?>"><i class="fas fa-sitemap"></i> Chart of Accounts</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.journal.view')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/journal');?>"><i class="fas fa-book"></i> Jurnal Umum</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.journal.create')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/journal/create');?>"><i class="fas fa-plus-square"></i> Buat Jurnal</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.cash.manage')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/cash');?>"><i class="fas fa-money-bill-wave"></i> Kas & Bank</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.bank.manage')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/bank');?>"><i class="fas fa-university"></i> Rekonsiliasi Bank</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.period.view')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/period');?>"><i class="fas fa-calendar-alt"></i> Periode Akuntansi</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.report.view')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/report');?>"><i class="fas fa-chart-line"></i> Laporan</a>
+            <?php } ?>
+            <?php if (accounting_can('accounting.master.view')) { ?>
+            <a class="collapse-item" href="<?=site_url('accounting/master');?>"><i class="fas fa-database"></i> Master Data</a>
+            <?php } ?>
+        </div>
+    </div>
 </li>
 <?php } ?>
 

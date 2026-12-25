@@ -218,7 +218,53 @@ class Penilaian_ep_model extends CI_Model
 
     public function get_bukti_by_penilaian($id_penilaian)
     {
-        return $this->db->where('id_penilaian', $id_penilaian)->order_by('uploaded_at', 'DESC')->get('upload_bukti_ep')->result();
+        return $this->db
+            ->select('ub.*, src.path_dokumen_asli, src.id_pokja AS source_id_pokja, src.id_standar AS source_id_standar, src.id_ep AS source_id_ep, src.uploaded_by_user_id, src.uploaded_by_email')
+            ->from('upload_bukti_ep ub')
+            ->join('upload_bukti_ep_source src', 'src.id_upload = ub.id_upload', 'left')
+            ->where('ub.id_penilaian', (int) $id_penilaian)
+            ->order_by('ub.uploaded_at', 'DESC')
+            ->get()
+            ->result();
+    }
+
+    public function get_ep_by_standar($id_standar)
+    {
+        return $this->db
+            ->select('id_ep, id_standar, no_ep, no_urut, isi_ep, skor_maks')
+            ->where('id_standar', (int) $id_standar)
+            ->where('active', 'Y')
+            ->where('tdd', 'N')
+            ->order_by('COALESCE(no_urut, no_ep)', 'ASC', FALSE)
+            ->order_by('no_ep', 'ASC')
+            ->order_by('id_ep', 'ASC')
+            ->get('elemen_penilaian')
+            ->result();
+    }
+
+    public function get_bukti_by_source($id_penilaian, $source_module, $source_ref_type, $source_ref_id)
+    {
+        return $this->db
+            ->where('id_penilaian', (int) $id_penilaian)
+            ->where('source_module', $source_module)
+            ->where('source_ref_type', $source_ref_type)
+            ->where('source_ref_id', (int) $source_ref_id)
+            ->get('upload_bukti_ep')
+            ->row();
+    }
+
+    public function insert_bukti_source($data)
+    {
+        $this->db->insert('upload_bukti_ep_source', $data);
+        return $this->db->insert_id();
+    }
+
+    public function get_source_by_upload($id_upload)
+    {
+        return $this->db
+            ->where('id_upload', (int) $id_upload)
+            ->get('upload_bukti_ep_source')
+            ->row();
     }
 
     public function get_bukti_by_standar($id_standar, $id_periode)

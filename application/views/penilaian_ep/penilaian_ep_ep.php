@@ -1863,11 +1863,28 @@ function peUpdateTampilanSetelahSimpan($card, idEp, skorBaru) {
                     if (BISA_NILAI) {
                         actions += '<button type="button" class="pe2-file-del" title="Hapus" onclick="peHapusBukti(' + f.id_upload + ')">🗑️</button>';
                     }
+                    var sourceBadge = '';
+                    var sourceMeta = '';
+                    if (f.is_si_office) {
+                        sourceBadge = '<span class="badge badge-info ml-1" style="font-size:0.65rem;" title="Disalin dari SI Office">Dari SI Office</span>';
+                        var sourceParts = [];
+                        if (f.no_surat) sourceParts.push('No. ' + f.no_surat);
+                        if (f.judul_surat) sourceParts.push(f.judul_surat);
+                        if (f.tanggal_surat) sourceParts.push(f.tanggal_surat);
+                        if (sourceParts.length) {
+                            sourceMeta = '<div class="pe2-file-meta">Sumber SI Office: ' + sourceParts.join(' • ') + '</div>';
+                        }
+                        if (f.url_sumber) {
+                            sourceMeta += '<div class="pe2-file-meta"><a href="' + f.url_sumber + '" target="_blank" rel="noopener">Lihat dokumen asli' + (f.nama_dokumen_asli ? ' (' + f.nama_dokumen_asli + ')' : '') + '</a></div>';
+                        }
+                    }
+                    var uploader = f.uploaded_by_name || f.uploaded_by || '';
                     html += '<div class="pe2-file-item" data-id-upload="' + f.id_upload + '">' +
                         '<div class="pe2-file-icon-sm ' + ic[0] + '">' + ic[1] + '</div>' +
                         '<div style="flex:1; min-width:0;">' +
-                        '<div class="pe2-file-name"><a href="' + f.url + '" target="_blank" rel="noopener">' + f.nama_file + '</a><span class="pe2-file-jenis ' + f.jenis_penilaian + '">' + jenisLabel + '</span></div>' +
-                        '<div class="pe2-file-meta">' + (f.uploaded_by || '') + ' • ' + (f.uploaded_at || '') + '</div>' +
+                        '<div class="pe2-file-name"><a href="' + f.url + '" target="_blank" rel="noopener">' + f.nama_file + '</a><span class="pe2-file-jenis ' + f.jenis_penilaian + '">' + jenisLabel + '</span>' + sourceBadge + '</div>' +
+                        '<div class="pe2-file-meta">' + uploader + ' • ' + (f.uploaded_at || '') + '</div>' +
+                        sourceMeta +
                         '</div>' +
                         actions +
                         '</div>';
