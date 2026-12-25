@@ -267,6 +267,7 @@
             <a class="collapse-item" href="<?=base_url();?>index.php/pegawai/create"><i class="fas fa-user-plus"></i> Tambah Pegawai</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/pegawai?status=nonaktif"><i class="fas fa-user-slash"></i> Pegawai Nonaktif</a>
             <a class="collapse-item" href="<?=base_url();?>index.php/unit"><i class="fas fa-building"></i> Unit Kerja</a>
+            <a class="collapse-item" href="<?=site_url('jenis_berkas_pegawai');?>"><i class="fas fa-file-alt"></i> Jenis Berkas Pegawai</a>
         </div>
     </div>
 </li>

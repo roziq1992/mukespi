@@ -1,5 +1,7 @@
 <div class="container-fluid p-0">
 
+<link rel="stylesheet" href="<?= base_url('assets/css/pegawai_berkas.css') ?>">
+
 <style>
 	.pgw-page { font-family: 'Inter', system-ui, sans-serif; }
 	.pgw-page * { box-sizing: border-box; }
@@ -355,9 +357,20 @@
 				</div>
 			</div>
 		</div>
+
+		<?php $this->load->view('pegawai/berkas_section', array(
+			'pegawai' => $pegawai,
+			'berkas_panel' => isset($berkas_panel) ? $berkas_panel : array(),
+			'berkas_can_manage' => !empty($berkas_can_manage),
+			'berkas_flash' => isset($berkas_flash) ? $berkas_flash : '',
+			'berkas_flash_type' => isset($berkas_flash_type) ? $berkas_flash_type : 'success',
+		)); ?>
 	</div>
 
 </div>
+
+<?php $this->load->view('pegawai/berkas_modals', array('pegawai' => $pegawai)); ?>
+<script src="<?= base_url('assets/js/pegawai_berkas.js') ?>"></script>
 
 <!-- ===== MODAL MUTASI ===== -->
 <div class="modal fade" id="mutasiModal" tabindex="-1" role="dialog" aria-hidden="true">

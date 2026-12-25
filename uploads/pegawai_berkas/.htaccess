@@ -1,0 +1,11 @@
+# Blokir akses langsung ke file berkas pegawai.
+# File hanya boleh disajikan lewat controller:
+#   index.php/pegawai_berkas/lihat/{id_berkas}
+#   index.php/pegawai_berkas/unduh/{id_berkas}
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

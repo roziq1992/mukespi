@@ -436,6 +436,7 @@ class Pegawai extends CI_Controller
                 $missing_wajib = pegawai_missing_wajib($row);
             }
 
+            $this->load->model('Pegawai_berkas_model');
             $data = array(
                 'pegawai' => $row,
                 'history' => $this->Pegawai_model->get_history($id),
@@ -444,6 +445,10 @@ class Pegawai extends CI_Controller
                 'missing_wajib' => $missing_wajib,
                 'can_edit' => $this->is_admin() || ($is_pegawai_view && ($this->edit_mode() || !empty($missing_wajib))),
                 'edit_mode' => $this->edit_mode(),
+                'berkas_panel' => $this->Pegawai_berkas_model->get_panel_data((int) $id),
+                'berkas_can_manage' => $this->is_admin() || $is_pegawai_view,
+                'berkas_flash' => '',
+                'berkas_flash_type' => 'success',
             );
             $this->load->view('template/header', $data);
             $this->load->view('pegawai/pegawai_detail', $data);

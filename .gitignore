@@ -16,6 +16,12 @@ uploads/*
 uploads/bukti_ep/*
 !uploads/bukti_ep/.htaccess
 
+# .htaccess folder berkas pegawai ikut version control agar file PDF tidak dapat diakses langsung
+!uploads/pegawai_berkas/
+uploads/pegawai_berkas/*
+!uploads/pegawai_berkas/.htaccess
+!uploads/pegawai_berkas/index.html
+
 # Local archives and macOS metadata
 Archive.zip
 __MACOSX/

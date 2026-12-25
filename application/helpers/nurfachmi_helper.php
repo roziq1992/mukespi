@@ -127,6 +127,12 @@ function _pegawai_gate_allowed($ci, $pid)
         return TRUE;
     }
 
+    // berkas pegawai: tetap boleh dijangkau agar pengecekan hak akses dilakukan controller
+    // (hanya pemilik data/admin/HRD yang dilayani, termasuk untuk melihat/mengunduh file).
+    if ($class === 'pegawai_berkas' && in_array($method, array('upload', 'link', 'hapus', 'lihat', 'unduh'), true)) {
+        return TRUE;
+    }
+
     // halaman penyuntingan data (hanya untuk dirinya sendiri) & proses simpan
     if ($class === 'pegawai' && in_array($method, array('update', 'update_action', 'detail'), true)) {
         if (in_array($method, array('update', 'detail'), true)) {
